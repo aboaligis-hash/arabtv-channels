@@ -121,6 +121,7 @@ https://www.youtube.com/watch?v=HfgIFGbdGJ0
 # ===== قوائم عالمية مجانية تتحدث تلقائياً (iptv-org: قنوات متاحة للعموم) =====
 # صيغة السطر:  #INCLUDE:<رابط القائمة>|<اسم القسم>   (النوع يُستنتج تلقائياً للفلترة)
 #INCLUDE:https://iptv-org.github.io/iptv/languages/ara.m3u|قنوات عربية
+#INCLUDE:https://iptv-org.github.io/iptv/languages/fra.m3u|قنوات فرنسية
 #INCLUDE:https://iptv-org.github.io/iptv/categories/entertainment.m3u|قنوات عالمية
 #INCLUDE:https://iptv-org.github.io/iptv/categories/movies.m3u|قنوات عالمية
 #INCLUDE:https://iptv-org.github.io/iptv/categories/series.m3u|قنوات عالمية
