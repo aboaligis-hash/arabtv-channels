@@ -1,0 +1,44 @@
+# نسخة احتياطية يومية من قوائم القنوات العالمية داخل مستودعك (مجلد mirror)
+# يستخدمها التطبيق تلقائياً إذا تعطل المصدر الأصلي، فلا يتوقف أبداً.
+name: Update channel mirror
+
+on:
+  schedule:
+    - cron: '17 3 * * *'     # يومياً
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download playlists
+        run: |
+          set -e
+          BASE=https://iptv-org.github.io/iptv
+          TMP=$(mktemp -d); mkdir -p "$TMP/countries"
+          curl -fsSL --retry 3 "$BASE/index.m3u" -o "$TMP/index.m3u"
+          # قائمة الدول من الملف المضمّن في التطبيق
+          for c in $(grep -o '\["[a-z]*"' android/app/src/main/assets/www/countries.js | tr -d '["'); do
+            curl -fsSL --retry 2 "$BASE/countries/$c.m3u" -o "$TMP/countries/$c.m3u" || rm -f "$TMP/countries/$c.m3u"
+          done
+          # لا نستبدل النسخة القديمة إلا إذا كانت الجديدة سليمة
+          if [ "$(grep -c '#EXTINF' "$TMP/index.m3u")" -gt 1000 ]; then
+            rm -rf mirror && mv "$TMP" mirror
+          else
+            echo "Downloaded list looks broken; keeping previous mirror"; exit 0
+          fi
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add mirror
+          git diff --cached --quiet || git commit -m "Update channel mirror $(date -u +%F)"
+          git push

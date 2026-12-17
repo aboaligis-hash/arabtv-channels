@@ -1,0 +1,227 @@
+#EXTM3U
+# قنوات مفتوحة مجانية يبثها أصحابها للعموم. تم فحص الروابط في 2026-12-17.
+# الروابط قد تتغير مع الوقت؛ يمكن تحديث هذا الملف أو إضافة قوائم من داخل التطبيق.
+
+#EXTINF:-1 group-title="إخبارية عربية",الجزيرة
+https://live-hls-web-aja.getaj.net/AJA/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الجزيرة مباشر
+https://live-hls-web-ajm.getaj.net/AJM/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",العربية
+https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الحدث
+https://live.alarabiya.net/alarabiapublish/alhadath.smil/playlist.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",سكاي نيوز عربية
+https://stream.skynewsarabia.com/hls/sna.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الشرق للأخبار
+https://svs.itworkscdn.net/asharqlive/asharq.smil/playlist.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",فرانس 24 عربي
+https://static.france24.com/live/F24_AR_HI_HLS/live_web.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",DW عربية
+https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",TRT عربي
+https://tv-trtarabi.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",CGTN العربية
+https://news.cgtn.com/resource/live/arabic/cgtn-a.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الميادين
+https://mdnlv.cdn.octivid.com/almdn/smil:mpegts.stream.smil/playlist.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الغد
+https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8
+
+#EXTINF:-1 group-title="عربية عامة",تلفزيون البحرين
+https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/playlist.m3u8
+
+#EXTINF:-1 group-title="دينية",القرآن الكريم - مكة المكرمة
+https://win.holol.com/live/quran/playlist.m3u8
+#EXTINF:-1 group-title="دينية",السنة النبوية - المدينة المنورة
+https://win.holol.com/live/sunnah/playlist.m3u8
+
+#EXTINF:-1 group-title="إخبارية عالمية",Al Jazeera English
+https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",France 24 English
+https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",DW English
+https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",TRT World
+https://tv-trtworld.medya.trt.com.tr/master.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",CGTN English
+https://news.cgtn.com/resource/live/english/cgtn-news.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",CBS News 24/7
+https://cbsn-us.cbsnstream.cbsnews.com/out/v1/55a8648e8f134e82a470f83d562deeca/master.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",CNA (Singapore)
+https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",NHK World Japan
+https://master.nhkworld.jp/nhkworld-tv/playlist/live.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",Arirang (Korea)
+https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
+
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",France 24 Français
+https://static.france24.com/live/F24_FR_HI_HLS/live_web.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",TV5Monde Info
+https://ott.tv5monde.com/Content/HLS/Live/channel(info)/variant.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",DW Deutsch
+https://dwamdstream106.akamaized.net/hls/live/2017965/dwstream106/index.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",France 24 Español
+https://static.france24.com/live/F24_ES_HI_HLS/live_web.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",DW Español
+https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8
+
+#EXTINF:-1 group-title="علوم ومغامرات",NASA TV
+https://ntv2.akamaized.net/hls/live/2013923/NASA-NTV2-HLS/master.m3u8
+#EXTINF:-1 group-title="علوم ومغامرات",Red Bull TV
+https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8
+
+# روابط احتياطية: نفس اسم القناة = رابط بديل يجربه المشغل تلقائياً عند تعطل الأساسي
+#EXTINF:-1 group-title="إخبارية عربية",الجزيرة
+https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الجزيرة
+https://live-hls-web-aja-fa.getaj.net/AJA/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",الجزيرة مباشر
+https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8
+#EXTINF:-1 group-title="إخبارية عربية",فرانس 24 عربي
+https://static.france24.com/live/F24_AR_LO_HLS/live_web.m3u8
+#EXTINF:-1 group-title="إخبارية عالمية",France 24 English
+https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",France 24 Français
+https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8
+#EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",France 24 Español
+https://static.france24.com/live/F24_ES_LO_HLS/live_web.m3u8
+
+# كاميرات حية من مدن العالم (بث يوتيوب رسمي من أصحاب الكاميرات، يُشغَّل بمشغّل يوتيوب)
+#EXTINF:-1 group-title="كاميرات حية حول العالم",نيويورك - تايمز سكوير
+https://www.youtube.com/watch?v=ZxCeWQ3Lcig
+#EXTINF:-1 group-title="كاميرات حية حول العالم",نيويورك - تقاطع تايمز سكوير
+https://www.youtube.com/watch?v=KHy_n-EMWY8
+#EXTINF:-1 group-title="كاميرات حية حول العالم",لندن - شارع آبي رود
+https://www.youtube.com/watch?v=zMCea32gpmg
+#EXTINF:-1 group-title="كاميرات حية حول العالم",لندن - جسر لندن ونهر التايمز
+https://www.youtube.com/watch?v=P-NlDyi02LM
+#EXTINF:-1 group-title="كاميرات حية حول العالم",باريس - برج إيفل
+https://www.youtube.com/watch?v=QI-PPEW2Bgc
+#EXTINF:-1 group-title="كاميرات حية حول العالم",البندقية - جسر ريالتو
+https://www.youtube.com/watch?v=nviU2HYj-Jc
+#EXTINF:-1 group-title="كاميرات حية حول العالم",البندقية - جولة متنقلة
+https://www.youtube.com/watch?v=a1mcaV3Sf9U
+#EXTINF:-1 group-title="كاميرات حية حول العالم",دبلن - أيرلندا
+https://www.youtube.com/watch?v=3nyPER2kzqk
+#EXTINF:-1 group-title="كاميرات حية حول العالم",ألمانيا - كاميرات مدن وجبال
+https://www.youtube.com/watch?v=Li3Dvqlo5uE
+#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - تقاطع شيبويا
+https://www.youtube.com/watch?v=dfVK7ld38Ys
+#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - شيبويا
+https://www.youtube.com/watch?v=5B4LmH4JbnY
+#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - شينجوكو
+https://www.youtube.com/watch?v=ErHJBXTmm2Q
+#EXTINF:-1 group-title="كاميرات حية حول العالم",شلالات نياجرا
+https://www.youtube.com/watch?v=qx7gry390YA
+#EXTINF:-1 group-title="كاميرات حية حول العالم",شلالات نياجرا - منظر ثان
+https://www.youtube.com/watch?v=7gBzLGlJnwk
+#EXTINF:-1 group-title="كاميرات حية حول العالم",جولة حول العالم (earthTV)
+https://www.youtube.com/watch?v=HfgIFGbdGJ0
+
+# مسلسلات مصرية قديمة: بث رسمي مجاني (ماسبيرو - التلفزيون المصري على يوتيوب، وقنوات شاهد المجانية)
+# لقنوات يوتيوب: الرابط الثاني (channel/.../live) احتياطي يبقى صالحاً حتى لو تغيّر رقم البث
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+https://www.youtube.com/watch?v=RpOyP0JmtVs
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+https://www.youtube.com/channel/UColf1L4k9OVGwzuwNkzEOLg/live
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
+https://www.youtube.com/watch?v=oEUNOgvim1s
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
+https://www.youtube.com/channel/UCrIy5XTmRPwZPOlilXDWacA/live
+#EXTINF:-1 tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="مسلسلات مصرية قديمة",MBC مصر دراما
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",MBC دراما
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",أفلام عربية (شاهد)
+https://shd-amg-fast.edgenextcdn.net/tx001/playlist.m3u8
+
+# أفلام أكشن ومغامرات وغرب أمريكي: قنوات مجانية رسمية مدعومة بالإعلانات (Pluto TV، Shahid، Samsung TV Plus، Rakuten، Sony، AMC)
+#EXTINF:-1 tvg-id="MoviesAction.sa@SD" tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="أفلام أكشن",Movies Action (1080p)
+https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8
+#EXTINF:-1 tvg-id="MoviesThriller.sa@SD" tvg-logo="https://i.imgur.com/JWihdcl.png" group-title="أفلام أكشن",Movies Thriller (1080p)
+https://shd-amg-fast.edgenextcdn.net/tx012/playlist.m3u8
+#EXTINF:-1 tvg-id="PlutoTVAction.us@US" tvg-logo="https://i.imgur.com/tDapGal.png" group-title="أفلام أكشن",Pluto TV Action
+https://jmp2.uk/plu-561d7d484dc7c8770484914a.m3u8
+#EXTINF:-1 tvg-id="PlutoTVActionMovies.us@CA" tvg-logo="https://images.pluto.tv/channels/62ea3c2e4823db00072788ed/colorLogoPNG.png" group-title="أفلام أكشن",Pluto TV Action Movies
+https://jmp2.uk/plu-62ea3c2e4823db00072788ed.m3u8
+#EXTINF:-1 tvg-id="50CentAction.us@SD" tvg-logo="https://provider-static.plex.tv/epg/cms/production/bcfb9977-809f-49ae-acc7-430f2c6ffb26/50CentAction_Logo_1500x1000_DarkBG_-_Chris_Connors.png" group-title="أفلام أكشن",50 Cent Action (720p)
+https://jmp2.uk/plu-68487fb3f212bedacf5a53e3.m3u8
+#EXTINF:-1 tvg-id="SonyOneHitsAction.fr@HD" tvg-logo="https://i.imgur.com/pXsZEsR.png" group-title="أفلام أكشن",Sony One Hits Action (1080p)
+https://5098a8b860504a3690fd2e7c0a18d68f.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-817-FR-SONYONEHITSACTION-LG_FR/playlist.m3u8
+#EXTINF:-1 tvg-id="AMCThrillers.us@SD" tvg-logo="https://i.imgur.com/EVD0aIt.png" group-title="أفلام أكشن",AMC Thrillers (1080p)
+https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="PlutoTVThrillers.us@US" tvg-logo="https://i.imgur.com/ULKvDN7.png" group-title="أفلام أكشن",Pluto TV Thrillers
+https://jmp2.uk/plu-5b4e69e08291147bd04a9fd7.m3u8
+#EXTINF:-1 tvg-id="PlutoTVRetroActionMovies.us@CA" tvg-logo="https://images.pluto.tv/channels/69a9ae4d3bd16a4ed04240d7/colorLogoPNG_1774879695281.png" group-title="أفلام أكشن",Pluto TV Retro Action Movies
+https://jmp2.uk/plu-69a9ae4d3bd16a4ed04240d7.m3u8
+#EXTINF:-1 tvg-id="PlutoTVRetroCrimeAction.us@CA" tvg-logo="https://images.pluto.tv/channels/69aee8a1acb7eb0bb68df641/colorLogoPNG_1774899454178.png" group-title="أفلام أكشن",Pluto TV Retro Crime Action
+https://jmp2.uk/plu-69aee8a1acb7eb0bb68df641.m3u8
+#EXTINF:-1 tvg-id="NonStopKungFu.se@SE" tvg-logo="https://images.pluto.tv/channels/6728d2be529ac9000830dc15/colorLogoPNG_1732110461260.png" group-title="أفلام أكشن",NonStop Kung Fu
+https://jmp2.uk/plu-6728d33f030a2c0008edf4be.m3u8
+#EXTINF:-1 tvg-id="NonStopKungFu.se@DK" tvg-logo="https://images.pluto.tv/channels/6728d2be529ac9000830dc15/colorLogoPNG_1732110461260.png" group-title="أفلام أكشن",NonStop Kung Fu DK
+https://jmp2.uk/plu-6728d2be529ac9000830dc15.m3u8
+#EXTINF:-1 tvg-id="NonStopKungFu.se@NO" tvg-logo="https://images.pluto.tv/channels/6728d2be529ac9000830dc15/colorLogoPNG_1732110461260.png" group-title="أفلام أكشن",NonStop Kung Fu NO
+https://jmp2.uk/plu-6728d30cdaad7f000881d979.m3u8
+#EXTINF:-1 tvg-id="CineActionbyPlutoTV.de@FR" tvg-logo="https://images.pluto.tv/channels/5f8ed1ff5c39700007e2204a/colorLogoPNG_1752228138963.png" group-title="أفلام أكشن",Cine Action by Pluto TV
+https://jmp2.uk/plu-5f8ed1ff5c39700007e2204a.m3u8
+#EXTINF:-1 tvg-id="CineThrillersbyPlutoTV.de@FR" tvg-logo="https://images.pluto.tv/channels/60c3472a51a2050008dad272/colorLogoPNG_1751272093012.png" group-title="أفلام أكشن",Cine Thrillers by Pluto TV
+https://jmp2.uk/plu-60c3472a51a2050008dad272.m3u8
+#EXTINF:-1 tvg-id="CineWestern.fr@SD" tvg-logo="https://i.imgur.com/tteOFkL.png" group-title="أفلام أكشن",Cine Western (France) (1080p)
+https://amg00711-zylo-amg00711c8-rakuten-uk-2686.playouts.now.amagi.tv/playlist/amg00711-zylofast-cinewestern-rakutenuk/playlist.m3u8
+#EXTINF:-1 tvg-id="CineWesternbyPlutoTV.de@FR" tvg-logo="https://images.pluto.tv/channels/65cca3e2ec452d0008af3a65/colorLogoPNG_1751272826143.png" group-title="أفلام أكشن",Cine Western by Pluto TV
+https://jmp2.uk/plu-65cca3e2ec452d0008af3a65.m3u8
+#EXTINF:-1 tvg-id="PlutoTVFilmThriller.de@IT" tvg-logo="https://images.pluto.tv/channels/608aa5e995132a00075f7005/colorLogoPNG.png" group-title="أفلام أكشن",Pluto TV Film Thriller
+https://jmp2.uk/plu-608aa5e995132a00075f7005.m3u8
+#EXTINF:-1 tvg-id="PlutoTVCineAccion.us@LatAm" tvg-logo="https://images.pluto.tv/channels/5dcb62e63d4d8f0009f36881/colorLogoPNG_1760378798093.png" group-title="أفلام أكشن",Pluto TV Cine Accion
+https://jmp2.uk/plu-5dcb62e63d4d8f0009f36881.m3u8
+#EXTINF:-1 tvg-id="PlutoTVEstrellasdeAccion.us@SD" tvg-logo="https://i.imgur.com/GVOYX4L.png" group-title="أفلام أكشن",Pluto TV Estrellas de Accion
+https://jmp2.uk/plu-5e972a21ad709d00074195ba.m3u8
+#EXTINF:-1 tvg-id="PlutoTVSeriesdeAccion.us@LatAm" tvg-logo="https://images.pluto.tv/channels/6479ff1c17f5e10008ad2797/colorLogoPNG.png" group-title="أفلام أكشن",Pluto TV Series de Accion
+https://jmp2.uk/plu-6479ff1c17f5e10008ad2797.m3u8
+#EXTINF:-1 tvg-id="CineAdrenalina.us@SD" tvg-logo="https://i.imgur.com/njCKaMv.png" group-title="أفلام أكشن",Cine Adrenalina
+https://jmp2.uk/plu-5d8d164d92e97a5e107638d2.m3u8
+#EXTINF:-1 tvg-id="Masadrenalina.us@SD" tvg-logo="https://images.pluto.tv/channels/687fea9a4fa995eff284a1c8/colorLogoPNG_1755151031497.png" group-title="أفلام أكشن",Mas adrenalina
+https://jmp2.uk/plu-687fea9a4fa995eff284a1c8.m3u8
+#EXTINF:-1 tvg-id="AdrenalinaPuraTV.us@SD" tvg-logo="https://i.imgur.com/Pvid2iH.png" group-title="أفلام أكشن",Adrenalina Pura TV (720p)
+https://jmp2.uk/plu-61b793ccf571b80007b7a610.m3u8
+#EXTINF:-1 tvg-id="AdrenalinaPuraTV.us@Brazil" tvg-logo="https://i.imgur.com/Pvid2iH.png" group-title="أفلام أكشن",Adrenalina Pura TV Brazil
+https://jmp2.uk/plu-61b790b985706b00072cb797.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWesterns.us@US" tvg-logo="https://images.pluto.tv/channels/62bdacc96a3751000811842d/colorLogoPNG.png" group-title="أفلام أكشن",Pluto TV Westerns
+https://jmp2.uk/plu-5b4e94282d4ec87bdcbb87cd.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWesterns.us@CA" tvg-logo="https://images.pluto.tv/channels/62bdacc96a3751000811842d/colorLogoPNG.png" group-title="أفلام أكشن",Pluto TV Westerns CA
+https://jmp2.uk/plu-62bdacc96a3751000811842d.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWestern.de@DACH" tvg-logo="https://images.pluto.tv/channels/630dd3b2605f140007e002f5/colorLogoPNG_1732030684562.png" group-title="أفلام أكشن",Pluto TV Western
+https://jmp2.uk/plu-630dd3b2605f140007e002f5.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWestern.de@ES" tvg-logo="https://images.pluto.tv/channels/630dd3b2605f140007e002f5/colorLogoPNG_1732030684562.png" group-title="أفلام أكشن",Pluto TV Western ES
+https://jmp2.uk/plu-6385e82900ab2e000768a058.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWestern.de@IT" tvg-logo="https://images.pluto.tv/channels/630dd3b2605f140007e002f5/colorLogoPNG_1732030684562.png" group-title="أفلام أكشن",Pluto TV Western IT
+https://jmp2.uk/plu-62e7fb67478a5b0007e6c50c.m3u8
+#EXTINF:-1 tvg-id="PlutoTVWesternSerien.de@DACH" tvg-logo="https://images.pluto.tv/channels/682453215c646751955e1204/colorLogoPNG_1758265241676.png" group-title="أفلام أكشن",Pluto TV Western Serien
+https://jmp2.uk/plu-682453215c646751955e1204.m3u8
+#EXTINF:-1 tvg-id="ClassicMovieWesterns.us@SD" tvg-logo="https://images.pluto.tv/channels/61f33318210549000806a530/colorLogoPNG.png" group-title="أفلام أكشن",Classic Movie Westerns
+https://jmp2.uk/plu-61f33318210549000806a530.m3u8
+#EXTINF:-1 tvg-id="PlutoClassicMovieWesterns.us@CA" tvg-logo="https://images.pluto.tv/channels/66dad50215d2c60008d7afbd/colorLogoPNG.png" group-title="أفلام أكشن",Pluto Classic Movie Westerns
+https://jmp2.uk/plu-66dad50215d2c60008d7afbd.m3u8
+#EXTINF:-1 tvg-id="GrjngoWesternMovies.de@SD" tvg-logo="https://i.imgur.com/wFqhK3p.png" group-title="أفلام أكشن",Grjngo Western Movies (720p)
+https://amogonetworx-grjngo-3-dk.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="WesternTV.us@SD" tvg-logo="https://i.imgur.com/nNy9oTx.png" group-title="أفلام أكشن",Western TV
+https://jmp2.uk/plu-5e8df4bc16e34700077e77d3.m3u8
+
+# ===== قوائم عالمية مجانية تتحدث تلقائياً (iptv-org: قنوات متاحة للعموم) =====
+# صيغة السطر:  #INCLUDE:<رابط القائمة>|<اسم القسم>   (النوع يُستنتج تلقائياً للفلترة)
+#INCLUDE:https://iptv-org.github.io/iptv/languages/ara.m3u|قنوات عربية
+#INCLUDE:https://iptv-org.github.io/iptv/languages/fra.m3u|قنوات فرنسية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/entertainment.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/movies.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/series.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/kids.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/animation.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/documentary.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/comedy.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/family.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/classic.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/music.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/cooking.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/travel.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/lifestyle.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/culture.m3u|قنوات عالمية
