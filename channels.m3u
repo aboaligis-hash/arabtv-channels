@@ -119,19 +119,19 @@ https://www.youtube.com/watch?v=7gBzLGlJnwk
 https://www.youtube.com/watch?v=HfgIFGbdGJ0
 
 # ===== قوائم عالمية مجانية تتحدث تلقائياً (iptv-org: قنوات متاحة للعموم) =====
-# صيغة السطر:  #INCLUDE:<رابط القائمة>|<اسم القسم>   ({category} = قسم القناة بالعربية)
-#INCLUDE:https://iptv-org.github.io/iptv/languages/ara.m3u|عربية - {category}
-#INCLUDE:https://iptv-org.github.io/iptv/categories/entertainment.m3u|ترفيه
-#INCLUDE:https://iptv-org.github.io/iptv/categories/movies.m3u|أفلام
-#INCLUDE:https://iptv-org.github.io/iptv/categories/series.m3u|مسلسلات
-#INCLUDE:https://iptv-org.github.io/iptv/categories/kids.m3u|أطفال
-#INCLUDE:https://iptv-org.github.io/iptv/categories/animation.m3u|رسوم متحركة
-#INCLUDE:https://iptv-org.github.io/iptv/categories/documentary.m3u|وثائقية
-#INCLUDE:https://iptv-org.github.io/iptv/categories/comedy.m3u|كوميديا
-#INCLUDE:https://iptv-org.github.io/iptv/categories/family.m3u|عائلية
-#INCLUDE:https://iptv-org.github.io/iptv/categories/classic.m3u|كلاسيكيات
-#INCLUDE:https://iptv-org.github.io/iptv/categories/music.m3u|موسيقى
-#INCLUDE:https://iptv-org.github.io/iptv/categories/cooking.m3u|طبخ
-#INCLUDE:https://iptv-org.github.io/iptv/categories/travel.m3u|سفر
-#INCLUDE:https://iptv-org.github.io/iptv/categories/lifestyle.m3u|أسلوب حياة
-#INCLUDE:https://iptv-org.github.io/iptv/categories/culture.m3u|ثقافة
+# صيغة السطر:  #INCLUDE:<رابط القائمة>|<اسم القسم>   (النوع يُستنتج تلقائياً للفلترة)
+#INCLUDE:https://iptv-org.github.io/iptv/languages/ara.m3u|قنوات عربية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/entertainment.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/movies.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/series.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/kids.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/animation.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/documentary.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/comedy.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/family.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/classic.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/music.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/cooking.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/travel.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/lifestyle.m3u|قنوات عالمية
+#INCLUDE:https://iptv-org.github.io/iptv/categories/culture.m3u|قنوات عالمية
