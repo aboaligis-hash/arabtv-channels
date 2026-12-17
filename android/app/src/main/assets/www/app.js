@@ -45,6 +45,8 @@
     lastFocus: {}         // آخر عنصر مُركَّز عليه في كل شاشة
   };
   var failed = loadJSON('failed', {});   // القنوات التي فشلت مؤخراً (تُنقل لآخر القائمة)
+  var favs = loadJSON('favs', []);       // القنوات المفضلة (محفوظة في الجهاز وتبقى بعد التحديث)
+  var lastPlayed = [];                   // آخر قائمة أُرسلت للمشغل (لإضافة المفضلة من داخله)
 
   // ===================== التخزين =====================
   function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
@@ -197,6 +199,7 @@
     var n = document.createElement('div'); n.className = 'name'; n.textContent = item.title;
     b.appendChild(logo); b.appendChild(n);
     if (item.sub) { var s = document.createElement('div'); s.className = 'sub'; s.textContent = item.sub; b.appendChild(s); }
+    if (item.kind === 'channel' && isFav(item.ch.url)) { var st = document.createElement('span'); st.className = 'fav-star'; st.textContent = '★'; b.appendChild(st); }
     if (item.badge) { var bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = item.badge; b.appendChild(bd); }
     return b;
   }
@@ -258,7 +261,7 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (tab === 'countries') showCountries(); else showAll();
+    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else showAll();
   }
 
   var countryCounts = loadJSON('countryCounts', {});
@@ -331,6 +334,33 @@
     });
   }
 
+  // ===================== المفضلة =====================
+  function isFav(url) { for (var i = 0; i < favs.length; i++) if (favs[i].url === url) return true; return false; }
+  function slim(c) { return { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', ua: c.ua || '', ref: c.ref || '' }; }
+  function setFav(c, on, silent) {
+    favs = favs.filter(function (f) { return f.url !== c.url; });
+    if (on) favs.push(slim(c));
+    saveJSON('favs', favs);
+    if (!silent) toast(on ? '★ أُضيفت «' + c.name + '» إلى المفضلة' : 'أُزيلت «' + c.name + '» من المفضلة');
+  }
+  function toggleFavAt(idx) {
+    var it = state.items[idx]; if (!it || it.kind !== 'channel') return;
+    setFav(it.ch, !isFav(it.ch.url));
+    if (state.tab === 'favorites') { showFavorites(true); return; }
+    // تحديث البطاقة الحالية فقط
+    var old = grid.querySelector('[data-idx="' + idx + '"]');
+    if (old) { var n = makeCard(it, idx); grid.replaceChild(n, old); n.focus({ preventScroll: true }); }
+  }
+  function showFavorites(keepFocus) {
+    state.view = 'channels'; state.country = null;
+    backBtn.classList.add('hidden');
+    titleEl.textContent = 'المفضلة';
+    searchEl.placeholder = 'ابحث في المفضلة...';
+    setItems(favs.map(toChannelItem), keepFocus);
+    if (!favs.length) showStatus('لا توجد قنوات مفضلة بعد<br><small>للإضافة: اضغط مطولاً على زر OK فوق أي قناة (أو زر القائمة ☰)<br>وعلى المحمول: المس القناة مطولاً</small>');
+    focusGrid(keepFocus);
+  }
+
   function toChannelItem(c) {
     return {
       kind: 'channel', ch: c, title: c.name, logo: c.logo,
@@ -363,11 +393,12 @@
 
   // ===================== التشغيل =====================
   function play(list, idx) {
+    lastPlayed = list;
     if (isNative) {
       // مشغل أندرويد الأصلي (ExoPlayer): أسرع وأقوى، ويدعم روابط http وكل الصيغ
       try {
         Android.play(JSON.stringify(list.map(function (c) {
-          return { name: c.name, url: c.url, logo: c.logo || '', group: groupAr(c.group), ua: c.ua || '', ref: c.ref || '' };
+          return { name: c.name, url: c.url, logo: c.logo || '', group: groupAr(c.group), ua: c.ua || '', ref: c.ref || '', fav: isFav(c.url) };
         })), idx);
         return;
       } catch (e) {}
@@ -377,6 +408,15 @@
 
   // يستدعيها التطبيق الأصلي عند فشل قناة، لنقلها لآخر القائمة
   window.onChannelFailed = function (url) { failed[url] = Date.now(); saveJSON('failed', failed); };
+  // يستدعيها المشغل الأصلي عند إضافة/إزالة قناة من المفضلة أثناء المشاهدة
+  window.onFavSet = function (url, on) {
+    var c = null;
+    for (var i = 0; i < lastPlayed.length; i++) if (lastPlayed[i].url === url) { c = lastPlayed[i]; break; }
+    if (!c) for (var j = 0; j < favs.length; j++) if (favs[j].url === url) { c = favs[j]; break; }
+    if (c) setFav(c, on, true);
+    if (state.tab === 'favorites') showFavorites(true); else applySearch(true);
+    if (state.view === 'channels') focusGrid(true);
+  };
   window.onChannelOk = function (url) { if (failed[url]) { delete failed[url]; saveJSON('failed', failed); } };
 
   var hls = null, wp = { list: [], idx: 0 }, osdT, retryN = 0;
@@ -388,7 +428,7 @@
   function startWeb() {
     var c = wp.list[wp.idx], v = $('video'), msg = $('player-msg');
     msg.classList.add('hidden');
-    $('osd-name').textContent = c.name;
+    $('osd-name').textContent = (isFav(c.url) ? '★ ' : '') + c.name;
     $('osd-sub').textContent = (wp.idx + 1) + ' / ' + wp.list.length + (c.group ? ' • ' + groupAr(c.group) : '');
     $('osd-logo').src = c.logo || 'icon.svg';
     showOsd();
@@ -466,10 +506,24 @@
       if (k === 'ArrowUp' || k === 'ChannelUp' || k === 'PageUp') { zap(-1); e.preventDefault(); }
       else if (k === 'ArrowDown' || k === 'ChannelDown' || k === 'PageDown') { zap(1); e.preventDefault(); }
       else if (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') { closeWebPlayer(); e.preventDefault(); }
+      else if (k === 'f' || k === 'F' || k === 'ContextMenu') { var pc = wp.list[wp.idx]; setFav(pc, !isFav(pc.url)); showOsd(); }
       else showOsd();
       return;
     }
     var inSearch = document.activeElement === searchEl;
+    var card = document.activeElement && document.activeElement.classList.contains('card') ? document.activeElement : null;
+    if (card && (k === 'Enter' || k === ' ')) {
+      // ضغطة قصيرة = تشغيل، ضغطة مطوّلة = إضافة/إزالة من المفضلة
+      e.preventDefault();
+      if (!e.repeat && !holdT) {
+        var idx = +card.dataset.idx;
+        holdT = setTimeout(function () { holdT = 'done'; toggleFavAt(idx); }, 650);
+      }
+      return;
+    }
+    if (card && (k === 'ContextMenu' || k === 'f' || k === 'F' || k === 'ColorF2Yellow' || k === 'BrowserFavorites')) {
+      e.preventDefault(); toggleFavAt(+card.dataset.idx); return;
+    }
     var dirs = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
     if (dirs[k]) {
       if (inSearch && (k === 'ArrowLeft' || k === 'ArrowRight') && searchEl.value) return; // تحريك المؤشر داخل النص
@@ -481,10 +535,26 @@
     }
   });
 
+  var holdT = null;
+  document.addEventListener('keyup', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (holdT && holdT !== 'done') {
+      clearTimeout(holdT);
+      var c = document.activeElement;
+      if (c && c.classList.contains('card')) open(+c.dataset.idx);
+    }
+    holdT = null;
+  });
+  // المحمول: اللمس المطوّل
+  grid.addEventListener('contextmenu', function (e) {
+    var c = e.target.closest('.card'); if (!c) return;
+    e.preventDefault(); toggleFavAt(+c.dataset.idx);
+  });
+
   var searchT;
   searchEl.addEventListener('input', function () { clearTimeout(searchT); searchT = setTimeout(function () { applySearch(); }, 250); });
   document.querySelectorAll('.tab').forEach(function (t) {
-    t.addEventListener('click', function () { if (state.tab !== t.dataset.tab || state.view !== (t.dataset.tab === 'all' ? 'channels' : 'countries')) setTab(t.dataset.tab); });
+    t.addEventListener('click', function () { if (state.tab !== t.dataset.tab || state.country) setTab(t.dataset.tab); });
   });
   backBtn.addEventListener('click', back);
 

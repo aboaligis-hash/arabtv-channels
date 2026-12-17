@@ -31,6 +31,7 @@ import kotlin.math.abs
  * مشغل البث (ExoPlayer):
  * - ▲ / ▼ أو CH+ / CH- : القناة السابقة / التالية
  * - OK : إظهار معلومات القناة أو إعادة المحاولة
+ * - ضغطة مطوّلة على OK (أو زر القائمة ☰) : إضافة/إزالة من المفضلة
  * - رجوع : العودة للقائمة
  * - على المحمول: اسحب للأعلى/للأسفل للتنقل، والمس لإظهار المعلومات
  * إعادة اتصال تلقائية عند انقطاع الشبكة أو تعثر البث، فلا يتوقف التشغيل.
@@ -75,6 +76,7 @@ class PlayerActivity : AppCompatActivity() {
         // إيماءات اللمس للمحمول
         val gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
+            override fun onLongPress(e: MotionEvent) = toggleFav()
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (message.visibility == View.VISIBLE) retryNow() else showOsd(); return true
             }
@@ -202,7 +204,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showOsd() {
         val ch = channels[index]
-        osdName.text = ch.name
+        osdName.text = if (ch.fav) "★ ${ch.name}" else ch.name
         osdSub.text = buildString {
             append("${index + 1} / ${channels.size}")
             if (ch.group.isNotBlank()) append("  •  ").append(ch.group)
@@ -217,18 +219,48 @@ class PlayerActivity : AppCompatActivity() {
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { zap(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { zap(1); return true }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
-            KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (message.visibility == View.VISIBLE && keyCode != KeyEvent.KEYCODE_DPAD_LEFT &&
-                    keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) retryNow() else showOsd()
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                event.startTracking()          // لتمييز الضغطة المطوّلة
                 return true
             }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BOOKMARK, KeyEvent.KEYCODE_PROG_YELLOW -> { toggleFav(); return true }
+            KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> { showOsd(); return true }
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY -> {
                 player?.let { if (it.isPlaying) it.pause() else { it.seekToDefaultPosition(); it.play() } }
                 return true
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean {
+        if (isOk(keyCode)) { toggleFav(); return true }
+        return super.onKeyLongPress(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (isOk(keyCode)) {
+            // ضغطة قصيرة: إعادة المحاولة إن كانت القناة متعطلة، وإلا إظهار المعلومات
+            if (event.isTracking && !event.isCanceled) {
+                if (message.visibility == View.VISIBLE) retryNow() else showOsd()
+            }
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun isOk(k: Int) = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER ||
+            k == KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    /** إضافة/إزالة القناة الحالية من المفضلة (تُحفظ في الواجهة عند الرجوع) */
+    private fun toggleFav() {
+        val ch = channels.getOrNull(index) ?: return
+        ch.fav = !ch.fav
+        ChannelStore.favChanges[ch.url] = ch.fav
+        showOsd()
+        android.widget.Toast.makeText(
+            this, if (ch.fav) "★ أُضيفت إلى المفضلة" else "أُزيلت من المفضلة", android.widget.Toast.LENGTH_SHORT
+        ).show()
     }
 
     override fun onStart() {

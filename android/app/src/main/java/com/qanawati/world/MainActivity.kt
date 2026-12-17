@@ -97,6 +97,13 @@ class MainActivity : AppCompatActivity() {
             ChannelStore.results.clear()
             web.evaluateJavascript(sb.toString(), null)
         }
+        // مزامنة المفضلة التي تغيّرت أثناء المشاهدة
+        if (ChannelStore.favChanges.isNotEmpty()) {
+            val sb = StringBuilder()
+            for ((url, on) in ChannelStore.favChanges) sb.append("window.onFavSet&&onFavSet(${JSONObject.quote(url)},$on);")
+            ChannelStore.favChanges.clear()
+            web.evaluateJavascript(sb.toString(), null)
+        }
     }
 
     override fun onPause() { web.onPause(); super.onPause() }
