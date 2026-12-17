@@ -118,6 +118,23 @@ https://www.youtube.com/watch?v=7gBzLGlJnwk
 #EXTINF:-1 group-title="كاميرات حية حول العالم",جولة حول العالم (earthTV)
 https://www.youtube.com/watch?v=HfgIFGbdGJ0
 
+# مسلسلات مصرية قديمة: بث رسمي مجاني (ماسبيرو - التلفزيون المصري على يوتيوب، وقنوات شاهد المجانية)
+# لقنوات يوتيوب: الرابط الثاني (channel/.../live) احتياطي يبقى صالحاً حتى لو تغيّر رقم البث
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+https://www.youtube.com/watch?v=RpOyP0JmtVs
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+https://www.youtube.com/channel/UColf1L4k9OVGwzuwNkzEOLg/live
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
+https://www.youtube.com/watch?v=oEUNOgvim1s
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
+https://www.youtube.com/channel/UCrIy5XTmRPwZPOlilXDWacA/live
+#EXTINF:-1 tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="مسلسلات مصرية قديمة",MBC مصر دراما
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",MBC دراما
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",أفلام عربية (شاهد)
+https://shd-amg-fast.edgenextcdn.net/tx001/playlist.m3u8
+
 # أفلام أكشن ومغامرات وغرب أمريكي: قنوات مجانية رسمية مدعومة بالإعلانات (Pluto TV، Shahid، Samsung TV Plus، Rakuten، Sony، AMC)
 #EXTINF:-1 tvg-id="MoviesAction.sa@SD" tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="أفلام أكشن",Movies Action (1080p)
 https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8
