@@ -851,6 +851,10 @@
     e.preventDefault(); toggleFavAt(+c.dataset.idx);
   });
 
+  // إطار واضح حول مربع البحث عند التركيز (بديل :focus-within غير المدعوم في الأجهزة القديمة)
+  searchEl.addEventListener('focus', function () { searchEl.parentNode.className += ' focused'; });
+  searchEl.addEventListener('blur', function () { searchEl.parentNode.className = searchEl.parentNode.className.replace(/\s*focused/g, ''); });
+
   var searchT;
   searchEl.addEventListener('input', function () {
     clearTimeout(searchT);
