@@ -43,6 +43,12 @@
             android:theme="@style/PlayerTheme"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|uiMode" />
 
+        <activity
+            android:name=".YoutubeActivity"
+            android:exported="false"
+            android:theme="@style/PlayerTheme"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|smallestScreenSize|uiMode" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"
@@ -53,4 +59,13 @@
                 android:resource="@xml/file_paths" />
         </provider>
     </application>
+
+    <!-- لمعرفة إن كان تطبيق YouTube مثبتاً (أندرويد 11 فما فوق) -->
+    <queries>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.google.android.youtube.googletv" />
+        <package android:name="com.liskovsoft.smarttubetv" />
+        <package android:name="com.liskovsoft.smarttubetv.beta" />
+    </queries>
 </manifest>

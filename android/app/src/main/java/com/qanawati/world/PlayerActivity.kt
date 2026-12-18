@@ -147,6 +147,15 @@ class PlayerActivity : AppCompatActivity() {
     private fun startChannel() {
         val ch = channels[index]
         ui.removeCallbacks(retryRunnable)
+        // قناة يوتيوب أثناء التنقل بين القنوات: نعرض رسالة، وزر OK يفتحها في يوتيوب
+        if (Youtube.isYoutube(ch.url)) {
+            player?.release(); player = null; playerView.player = null
+            loading.visibility = View.GONE
+            message.text = "${ch.name}\nقناة يوتيوب — اضغط OK لفتحها\nأو ▲ ▼ للتنقل"
+            message.visibility = View.VISIBLE
+            showOsd()
+            return
+        }
         message.visibility = View.GONE
         loading.visibility = View.VISIBLE
         showOsd()
@@ -324,6 +333,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun retryNow() {
+        channels.getOrNull(index)?.let { if (Youtube.isYoutube(it.url)) { Youtube.open(this, it.url); return } }
         retries = 0
         startChannel()
     }

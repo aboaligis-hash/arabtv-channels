@@ -624,7 +624,7 @@
   function toChannelItem(c) {
     return {
       kind: 'channel', ch: c, title: c.name, logo: c.logo,
-      sub: c.featured ? '★ ' + (c.group || 'مختارة') : groupAr(c.group),
+      sub: (isYT(c.url) ? '▶ يوتيوب • ' : '') + (c.featured ? (c.group || 'مختارة') : groupAr(c.group)),
       badge: failed[c.url] && Date.now() - failed[c.url] < 432e5 ? 'غير متاحة مؤقتاً' : ''
     };
   }
@@ -653,7 +653,16 @@
   }
 
   // ===================== التشغيل =====================
+  var YT_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i;
+  function isYT(url) { return YT_RE.test(url || ''); }
   function play(list, idx) {
+    // قنوات يوتيوب (مثل ماسبيرو زمان) تُفتح في تطبيق YouTube
+    var target = list[idx];
+    if (target && isYT(target.url)) {
+      if (isNative && Android.openYoutube) { toast('جارٍ فتح القناة في يوتيوب...'); Android.openYoutube(target.url); }
+      else window.open(target.url, '_blank');
+      return;
+    }
     lastPlayed = list;
     if (isNative) {
       // مشغل أندرويد الأصلي (ExoPlayer): أسرع وأقوى، ويدعم روابط http وكل الصيغ

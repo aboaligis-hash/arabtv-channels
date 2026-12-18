@@ -122,11 +122,11 @@ https://www.youtube.com/watch?v=HfgIFGbdGJ0
 # لقنوات يوتيوب: الرابط الثاني (channel/.../live) احتياطي يبقى صالحاً حتى لو تغيّر رقم البث
 #EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
 https://www.youtube.com/watch?v=RpOyP0JmtVs
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (رابط احتياطي)
 https://www.youtube.com/channel/UColf1L4k9OVGwzuwNkzEOLg/live
 #EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
 https://www.youtube.com/watch?v=oEUNOgvim1s
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما (رابط احتياطي)
 https://www.youtube.com/channel/UCrIy5XTmRPwZPOlilXDWacA/live
 #EXTINF:-1 tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="مسلسلات مصرية قديمة",MBC مصر دراما
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8
