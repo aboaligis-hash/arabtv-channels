@@ -24,6 +24,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.3 18.2 21l-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.5 14l-1.7 7z"/></svg>
       <span>المفضلة</span>
     </button>
+    <button class="tab focusable" id="tab-movies" data-tab="movies" role="tab">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4h-4Z"/></svg>
+      <span>أفلام</span>
+    </button>
     <button class="tab focusable" id="tab-all" data-tab="all" role="tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6h-7.6l3.3-3.3-.7-.7L12 6 8 2l-.7.7L10.6 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2Zm0 14H3V8h18v12ZM9 10v8l7-4-7-4Z"/></svg>
       <span>الكل</span>
@@ -42,6 +46,7 @@
     <input id="search" class="focusable" type="search" placeholder="بحث..." autocomplete="off">
   </label>
 </section>
+<div id="chips" class="chips hidden"></div>
 
 <main id="grid" class="grid"></main>
 <div id="status" class="status hidden"></div>

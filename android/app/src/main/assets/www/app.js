@@ -137,7 +137,8 @@
           logo: attr(l, 'tvg-logo'),
           group: attr(l, 'group-title'),
           ua: attr(l, 'http-user-agent'),
-          ref: attr(l, 'http-referrer')
+          ref: attr(l, 'http-referrer'),
+          id: attr(l, 'tvg-id')
         };
       } else if (l.indexOf('#EXTVLCOPT:http-user-agent=') === 0 && cur) {
         cur.ua = l.split('=').slice(1).join('=');
@@ -261,7 +262,8 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else showAll();
+    chipsEl.classList.toggle('hidden', tab !== 'movies');
+    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else showAll();
   }
 
   var countryCounts = loadJSON('countryCounts', {});
@@ -359,6 +361,102 @@
     setItems(favs.map(toChannelItem), keepFocus);
     if (!favs.length) showStatus('لا توجد قنوات مفضلة بعد<br><small>للإضافة: اضغط مطولاً على زر OK فوق أي قناة (أو زر القائمة ☰)<br>وعلى المحمول: المس القناة مطولاً</small>');
     focusGrid(keepFocus);
+  }
+
+  // ===================== الأفلام =====================
+  var chipsEl = $('chips');
+  var ARAB_CC = ['sa','ae','eg','lb','kw','qa','bh','om','jo','iq','sy','ps','ly','tn','dz','ma','sd','ye'];
+  var WEST_CC = ['us','uk','gb','ca','au','ie','nz','de','fr','it','es','pt','nl','be','se','no','dk','fi','pl','cz','sk',
+                 'at','ch','gr','hu','ro','bg','hr','rs','si','ee','lv','lt','is','lu','mt','cy'];
+  // قنوات اشتراك مدفوعة لا يوجد لها بث مجاني رسمي — تُستبعد
+  var PAID = /\b(bein|osn|star movies|fox movies|hbo|showtime|cinemax|sky cinema|starz|epix)\b|canal\+|paramount\+/i;
+  var GENRES = [
+    ['all', 'كل الأفلام', null],
+    ['arabic', 'عربية ومترجمة', null],
+    ['action', 'أكشن ومغامرات', /action|adventure|martial|kung ?fu|hero|epic|legend|disaster|power/i],
+    ['comedy', 'كوميديا', /comed|funny|laugh|humou?r|sitcom/i],
+    ['horror', 'رعب', /horror|scream|terror|fright|zombie|chill|haunt|monster|scary/i],
+    ['thriller', 'جريمة وإثارة', /thrill|crime|detective|mafia|gangster|mystery|suspense|noir|cops|spy/i],
+    ['scifi', 'خيال علمي وفانتازيا', /sci.?fi|fantasy|space|galax|alien|future|fiction/i],
+    ['drama', 'دراما ورومانسية', /drama|romance|romantic|love|hallmark|passion|lifetime/i],
+    ['family', 'عائلي وأنيميشن', /family|kids|anim|cartoon|anime|disney|junior/i],
+    ['classic', 'كلاسيك', /classic|retro|golden|vintage|oldies|\b(19)?[4-8]0s\b|black ?& ?white|western|cowboy/i],
+    ['war', 'حروب وتاريخ', /\bwar\b|military|history|historic|battle/i],
+    ['docs', 'وثائقية', /document|docu|true story|biograph/i],
+    ['euro', 'أوروبية', null],
+    ['usa', 'أمريكية', null]
+  ];
+  state.genre = 'all';
+
+  function ccOf(c) { var m = (c.id || '').match(/\.([a-z]{2})@/i); return m ? m[1].toLowerCase() : ''; }
+  function movieTags(c) {
+    var cc = ccOf(c), t = { all: 1 };
+    if (ARAB_CC.indexOf(cc) >= 0) t.arabic = 1;
+    if (cc === 'us') t.usa = 1;
+    if (WEST_CC.indexOf(cc) >= 0 && cc !== 'us' && cc !== 'ca' && cc !== 'au' && cc !== 'nz') t.euro = 1;
+    GENRES.forEach(function (g) { if (g[2] && g[2].test(c.name)) t[g[0]] = 1; });
+    return t;
+  }
+  function movieRank(c) {
+    var cc = ccOf(c);
+    if (ARAB_CC.indexOf(cc) >= 0) return 0;       // العربية (مترجمة) أولاً
+    if (cc === 'us' || cc === 'uk' || cc === 'gb') return 1;
+    if (WEST_CC.indexOf(cc) >= 0) return 2;        // ثم الأوروبية
+    return 3;
+  }
+  var movieItems = [];
+  function renderChips() {
+    var counts = {};
+    movieItems.forEach(function (it) { for (var k in it.tags) counts[k] = (counts[k] || 0) + 1; });
+    chipsEl.innerHTML = '';
+    GENRES.forEach(function (g) {
+      if (g[0] !== 'all' && !counts[g[0]]) return;
+      var b = document.createElement('button');
+      b.className = 'chip focusable' + (state.genre === g[0] ? ' active' : '');
+      b.dataset.genre = g[0];
+      b.innerHTML = g[1] + ' <small>' + (counts[g[0]] || 0) + '</small>';
+      chipsEl.appendChild(b);
+    });
+  }
+  chipsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    state.genre = b.dataset.genre;
+    chipsEl.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+    filterMovies(false);
+    b.focus();
+  });
+  function filterMovies(keep) {
+    setItems(movieItems.filter(function (it) { return it.tags[state.genre]; }), keep);
+  }
+  function showMovies(keepFocus) {
+    state.view = 'channels'; state.country = null;
+    backBtn.classList.add('hidden');
+    titleEl.textContent = 'أفلام';
+    searchEl.placeholder = 'ابحث عن قناة أفلام...';
+    if (!keepFocus) loading('جارٍ تحميل قنوات الأفلام...');
+    var token = viewKey();
+    var render = function (text, keep) {
+      if (viewKey() !== token) return;
+      var list = parseM3U(text).filter(function (c) { return !PAID.test(c.name); });
+      list = list.map(function (c, i) { c._r = movieRank(c); c._o = i; return c; })
+                 .sort(function (a, b) { return a._r - b._r || a._o - b._o; });
+      movieItems = sortWorkingFirst(list).map(function (c) {
+        var it = toChannelItem(c);
+        it.tags = movieTags(c);
+        var cc = ccOf(c);
+        // القنوات العربية التي تعرض أفلاماً أجنبية بترجمة عربية، مقابل قنوات الأفلام العربية
+        var foreign = /max|hollywood|bollywood|action|thriller|cinema ?[12]|movies/i.test(c.name) && !/rotana|nile/i.test(c.name);
+        it.sub = it.tags.arabic ? (foreign ? 'أفلام أجنبية • ترجمة عربية' : 'أفلام عربية') : (cc ? countryName(cc, cc.toUpperCase()) : 'أفلام');
+        it.alt = (c.group || '') + ' ' + cc;
+        return it;
+      });
+      renderChips();
+      filterMovies(keep);
+      if (!keep) focusGrid(false);
+    };
+    getPlaylist('categories/movies.m3u', function (t) { render(t, true); })
+      .then(function (t) { render(t, !!keepFocus); })
+      .catch(function () { offline(showMovies); });
   }
 
   function toChannelItem(c) {
@@ -568,7 +666,7 @@
   // تحديث القوائم تلقائياً إن بقي التطبيق مفتوحاً لفترة طويلة
   setInterval(function () {
     if ($('player').classList.contains('hidden') && state.view === 'channels') {
-      if (state.tab === 'all') showAll(); else if (state.country) showCountry(state.country, titleEl.textContent);
+      if (state.tab === 'all') showAll(); else if (state.tab === 'movies') showMovies(true); else if (state.country) showCountry(state.country, titleEl.textContent);
     }
   }, REFRESH_MS + 60000);
 
