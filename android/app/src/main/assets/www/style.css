@@ -50,6 +50,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .chip:focus{box-shadow:0 0 0 3px var(--focus);transform:scale(1.06);color:#fff}
 .chip.active:focus{color:#111}
 
+/* بطاقات مكتبة الأفلام */
+.card.film{justify-content:flex-end;padding:0}
+.card.film .logo{position:absolute;inset:0;width:100%;height:100%}
+.card.film .logo img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;filter:none}
+.card.film .logo .ph{width:100%;height:100%;border-radius:0;font-size:40px}
+.card.film .name,.card.film .sub{position:relative;padding:0 10px;text-shadow:0 1px 4px #000}
+.card.film .name{padding-top:26px;background:linear-gradient(transparent,rgba(0,0,0,.85) 45%)}
+.card.film .sub{background:rgba(0,0,0,.85);padding-bottom:8px;color:#c9d0e2}
+.card.film .badge{inset-inline-start:auto;inset-inline-end:8px;background:var(--accent)}
+
 /* الشبكة */
 .grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px clamp(14px,3vw,48px) 40px;
   display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr));gap:var(--gap);
@@ -104,6 +114,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* المحمول */
 @media (max-width:640px){
+  .tab{padding:8px 4px;font-size:11.5px;gap:4px;flex-direction:column;border-radius:14px;white-space:nowrap}
+  .tabs{border-radius:18px}
+  .tab svg{width:1.3em;height:1.3em}
   :root{--card-w:104px;--card-h:112px;--gap:10px}
   .topbar{flex-direction:column;align-items:stretch;gap:10px}
   .brand{justify-content:center}

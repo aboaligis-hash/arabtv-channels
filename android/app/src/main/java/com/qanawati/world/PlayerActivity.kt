@@ -24,7 +24,11 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import android.graphics.Color
+import android.graphics.Typeface
+import android.widget.Toast
 import kotlin.math.abs
 
 /**
@@ -35,6 +39,12 @@ import kotlin.math.abs
  * - رجوع : العودة للقائمة
  * - على المحمول: اسحب للأعلى/للأسفل للتنقل، والمس لإظهار المعلومات
  * إعادة اتصال تلقائية عند انقطاع الشبكة أو تعثر البث، فلا يتوقف التشغيل.
+ *
+ * وضع الأفلام (مكتبة الأفلام):
+ * - ◄ / ► : ترجيع / تقديم 10 ثوانٍ (⏪ ⏩ : 30 ثانية)
+ * - OK : إيقاف مؤقت / تشغيل
+ * - ▲ / ▼ : إظهار شريط التحكم
+ * - الترجمة تظهر تلقائياً (العربية أولاً)، ويُستكمل الفيلم من حيث توقفت
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerActivity : AppCompatActivity() {
@@ -56,6 +66,12 @@ class PlayerActivity : AppCompatActivity() {
     private val zapRunnable = Runnable { startChannel() }
 
     private val channels get() = ChannelStore.channels
+    private val isVod get() = channels.getOrNull(index)?.vod == true
+    private val resumePrefs by lazy { getSharedPreferences("resume", MODE_PRIVATE) }
+    private var resumeAsked = false
+    private val saveRunnable = object : Runnable {
+        override fun run() { savePosition(); ui.postDelayed(this, 10_000) }
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,18 +92,31 @@ class PlayerActivity : AppCompatActivity() {
         // إيماءات اللمس للمحمول
         val gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
-            override fun onLongPress(e: MotionEvent) = toggleFav()
+            override fun onLongPress(e: MotionEvent) { if (!isVod) toggleFav() }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (isVod) {
+                    if (playerView.isControllerFullyVisible) playerView.hideController() else playerView.showController()
+                    return true
+                }
                 if (message.visibility == View.VISIBLE) retryNow() else showOsd(); return true
             }
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (e1 == null) return false
+                if (e1 == null || isVod) return false
                 val dy = e2.y - e1.y
                 if (abs(dy) > 120 && abs(dy) > abs(e2.x - e1.x)) { zap(if (dy < 0) 1 else -1); return true }
                 return false
             }
         })
         playerView.setOnTouchListener { _, ev -> gestures.onTouchEvent(ev) }
+
+        // ترجمة واضحة: خط أبيض عريض بخلفية شبه شفافة
+        playerView.subtitleView?.apply {
+            setStyle(CaptionStyleCompat(Color.WHITE, Color.argb(140, 0, 0, 0), Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, Typeface.DEFAULT_BOLD))
+            setFractionalTextSize(0.055f)
+            setBottomPaddingFraction(0.06f)
+        }
+        ui.postDelayed(saveRunnable, 10_000)
 
         startChannel()
     }
@@ -133,10 +162,43 @@ class PlayerActivity : AppCompatActivity() {
                 ".m3u8" in u || "m3u8" in u -> setMimeType(MimeTypes.APPLICATION_M3U8)
                 ".mpd" in u -> setMimeType(MimeTypes.APPLICATION_MPD)
             }
-            setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(C.TIME_UNSET).build())
+            if (ch.vod) {
+                if (ch.sub.isNotBlank()) {
+                    val mime = if (ch.sub.lowercase().endsWith(".vtt")) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+                    setSubtitleConfigurations(listOf(
+                        MediaItem.SubtitleConfiguration.Builder(Uri.parse(ch.sub))
+                            .setMimeType(mime)
+                            .setLanguage(ch.subLang.ifBlank { null })
+                            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                            .build()
+                    ))
+                }
+            } else {
+                setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(C.TIME_UNSET).build())
+            }
         }.build()
+
+        // الأفلام: شريط تحكم (تقديم/ترجيع) + اختيار الترجمة تلقائياً
+        playerView.useController = ch.vod
+        if (ch.vod) {
+            playerView.controllerShowTimeoutMs = 4_000
+            playerView.setShowSubtitleButton(true)
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .setPreferredTextLanguage(ch.subLang.ifBlank { "ar" })
+                .setSelectUndeterminedTextLanguage(true)
+                .build()
+        }
         p.setMediaItem(item)
         p.prepare()
+
+        // استكمال الفيلم من حيث توقفت
+        if (ch.vod) {
+            val pos = resumePrefs.getLong(ch.url, 0L)
+            if (pos > 30_000) {
+                p.seekTo(pos)
+                Toast.makeText(this, "استكمال المشاهدة من ${fmt(pos)}", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private val listener = object : Player.Listener {
@@ -147,10 +209,17 @@ class PlayerActivity : AppCompatActivity() {
                     loading.visibility = View.GONE
                     message.visibility = View.GONE
                     retries = 0
-                    ChannelStore.results[channels[index].url] = true
+                    if (!isVod) ChannelStore.results[channels[index].url] = true
                 }
-                // البث المباشر لا يجب أن ينتهي؛ إن انتهى نعيد الاتصال
-                Player.STATE_ENDED -> scheduleRetry(1_000)
+                Player.STATE_ENDED -> {
+                    if (isVod) {
+                        // انتهى الفيلم (أو الجزء): ننتقل للجزء التالي أو نعود للقائمة
+                        val cur = channels[index]
+                        resumePrefs.edit().remove(cur.url).apply()
+                        val next = channels.getOrNull(index + 1)
+                        if (next != null && next.vod) { index++; startChannel() } else finish()
+                    } else scheduleRetry(1_000)   // البث المباشر لا يجب أن ينتهي؛ إن انتهى نعيد الاتصال
+                }
                 else -> {}
             }
         }
@@ -165,6 +234,12 @@ class PlayerActivity : AppCompatActivity() {
                 scheduleRetry(1_500L * retries)
             } else {
                 loading.visibility = View.GONE
+                if (isVod) {
+                    message.text = "تعذّر تحميل الفيلم — جارٍ إعادة المحاولة تلقائياً...\nاضغط رجوع للعودة للمكتبة"
+                    message.visibility = View.VISIBLE
+                    scheduleRetry(15_000)
+                    return
+                }
                 ChannelStore.results[channels[index].url] = false
                 val offline = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                         error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
@@ -179,7 +254,68 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private val retryRunnable = Runnable {
-        player?.let { it.seekToDefaultPosition(); it.prepare(); it.play() }
+        // الأفلام تُستأنف من نفس الموضع، والبث المباشر من اللحظة الحالية
+        player?.let { if (!isVod) it.seekToDefaultPosition(); it.prepare(); it.play() }
+    }
+
+    private fun savePosition() {
+        val p = player ?: return
+        val ch = channels.getOrNull(index) ?: return
+        if (!ch.vod) return
+        val pos = p.currentPosition; val dur = p.duration
+        val e = resumePrefs.edit()
+        if (pos > 30_000 && (dur <= 0 || pos < dur - 60_000)) e.putLong(ch.url, pos) else if (dur > 0) e.remove(ch.url)
+        e.apply()
+    }
+
+    private fun fmt(ms: Long): String {
+        val s = ms / 1000; val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+    }
+
+    private fun seekBy(delta: Long) {
+        val p = player ?: return
+        val dur = p.duration
+        var t = p.currentPosition + delta
+        if (t < 0) t = 0
+        if (dur > 0 && t > dur - 1_000) t = dur - 1_000
+        p.seekTo(t)
+        playerView.showController()
+    }
+
+    /** في وضع الأفلام نلتقط أزرار الريموت قبل شريط التحكم ليبقى التحكم بسيطاً */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!isVod) return super.dispatchKeyEvent(event)
+        val k = event.keyCode
+        val handled = when (k) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND,
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_SPACE -> true
+            else -> false
+        }
+        if (!handled) return super.dispatchKeyEvent(event)
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        val p = player ?: return true
+        when (k) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> seekBy(-10_000)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> seekBy(10_000)
+            KeyEvent.KEYCODE_MEDIA_REWIND -> seekBy(-30_000)
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> seekBy(30_000)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> { playerView.showController(); showOsd() }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> p.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
+            else -> {
+                if (event.repeatCount == 0) {
+                    if (message.visibility == View.VISIBLE) retryNow()
+                    else if (p.isPlaying) p.pause() else p.play()
+                    playerView.showController()
+                }
+            }
+        }
+        return true
     }
 
     private fun scheduleRetry(delay: Long) {
@@ -206,8 +342,12 @@ class PlayerActivity : AppCompatActivity() {
         val ch = channels[index]
         osdName.text = if (ch.fav) "★ ${ch.name}" else ch.name
         osdSub.text = buildString {
-            append("${index + 1} / ${channels.size}")
-            if (ch.group.isNotBlank()) append("  •  ").append(ch.group)
+            if (!ch.vod) append("${index + 1} / ${channels.size}")
+            if (ch.group.isNotBlank()) { if (isNotEmpty()) append("  •  "); append(ch.group) }
+            if (ch.vod && ch.sub.isNotBlank()) {
+                if (isNotEmpty()) append("  •  ")
+                append(if (ch.subLang == "ar") "ترجمة عربية" else "ترجمة: ${ch.subLang.ifBlank { "متوفرة" }}")
+            }
         }
         osd.animate().cancel()
         osd.alpha = 1f
@@ -265,11 +405,12 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (wasPlaying) player?.let { it.seekToDefaultPosition(); it.prepare(); it.play() }
+        if (wasPlaying) player?.let { if (!isVod) it.seekToDefaultPosition(); it.prepare(); it.play() }
     }
 
     override fun onStop() {
         wasPlaying = player != null
+        savePosition()
         player?.pause()
         super.onStop()
     }

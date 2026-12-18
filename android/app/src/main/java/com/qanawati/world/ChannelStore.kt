@@ -6,7 +6,12 @@ import org.json.JSONArray
 data class Channel(
     val name: String, val url: String, val logo: String,
     val group: String, val userAgent: String, val referrer: String,
-    var fav: Boolean = false
+    var fav: Boolean = false,
+    /** فيلم عند الطلب (وليس بثاً مباشراً) */
+    val vod: Boolean = false,
+    /** رابط ملف الترجمة (srt/vtt) ولغته */
+    val sub: String = "",
+    val subLang: String = ""
 )
 
 /** مخزن مشترك بين الواجهة والمشغل (داخل نفس العملية، بدون حدود حجم Intent) */
@@ -24,7 +29,7 @@ object ChannelStore {
             Channel(
                 o.optString("name"), o.optString("url"), o.optString("logo"),
                 o.optString("group"), o.optString("ua"), o.optString("ref"),
-                o.optBoolean("fav")
+                o.optBoolean("fav"), o.optBoolean("vod"), o.optString("sub"), o.optString("subLang")
             )
         }
     }

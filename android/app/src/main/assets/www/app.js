@@ -187,7 +187,7 @@
   }
   function makeCard(item, idx) {
     var b = document.createElement('button');
-    b.className = 'card focusable' + (item.kind === 'country' ? ' country' : '');
+    b.className = 'card focusable' + (item.kind === 'country' ? ' country' : item.kind === 'film' ? ' film' : '');
     b.dataset.idx = idx;
     var logo = document.createElement('div'); logo.className = 'logo';
     if (item.logo) {
@@ -223,7 +223,7 @@
   }
   function applySearch(keepFocus) {
     var q = searchEl.value.trim().toLowerCase();
-    state.items = !q ? state.source : state.source.filter(function (it) {
+    state.items = (!q || state.tab === 'library') ? state.source : state.source.filter(function (it) {
       return (it.title + ' ' + (it.sub || '') + ' ' + (it.alt || '')).toLowerCase().indexOf(q) >= 0;
     });
     countEl.textContent = state.items.length ? '(' + state.items.length + ')' : '';
@@ -241,13 +241,17 @@
     state.rendered = target;
   }
   grid.addEventListener('scroll', function () {
-    if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 600) renderMore();
+    if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 600) {
+      renderMore();
+      if (state.tab === 'library' && state.rendered >= state.items.length) libNextPage();
+    }
   });
   grid.addEventListener('focusin', function (e) {
     var idx = +e.target.dataset.idx;
     if (isNaN(idx)) return;
     state.lastFocus[viewKey()] = idx;
     if (idx > state.rendered - 25) renderMore();
+    if (state.tab === 'library' && idx > state.items.length - 15) libNextPage();
   });
   grid.addEventListener('click', function (e) {
     var c = e.target.closest('.card'); if (!c) return;
@@ -262,8 +266,8 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    chipsEl.classList.toggle('hidden', tab !== 'movies');
-    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else showAll();
+    chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'library');
+    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else if (tab === 'library') showLibrary(); else showAll();
   }
 
   var countryCounts = loadJSON('countryCounts', {});
@@ -420,9 +424,9 @@
   }
   chipsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
-    state.genre = b.dataset.genre;
     chipsEl.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('active', x === b); });
-    filterMovies(false);
+    if (state.tab === 'library') { lib.genre = b.dataset.genre; showLibrary(); }
+    else { state.genre = b.dataset.genre; filterMovies(false); }
     b.focus();
   });
   function filterMovies(keep) {
@@ -459,6 +463,164 @@
       .catch(function () { offline(showMovies); });
   }
 
+  // ===================== مكتبة الأفلام (عند الطلب) =====================
+  // المصدر: Internet Archive — آلاف الأفلام الكاملة المتاحة قانونياً ومجاناً (أغلبها كلاسيكية أمريكية وأوروبية)
+  var IA = 'https://archive.org/';
+  var LIB_EXCLUDE = ' AND NOT subject:(nudity OR nude OR sexploitation OR "nudie cutie" OR erotic OR erotica OR adult OR stag OR burlesque OR striptease OR "sex hygiene" OR exploitation OR sexploitation OR pinup) AND NOT title:(sex OR nude OR naked OR nudist OR strip)';
+  var LIB_GENRES = [
+    ['top', 'الأكثر مشاهدة', ''],
+    ['subs', 'بترجمة', 'format:SubRip'],
+    ['arabic', 'عربي', '(subject:arabic OR language:ara OR language:arabic)'],
+    ['action', 'أكشن ومغامرات', 'subject:(action OR adventure OR swashbuckler)'],
+    ['comedy', 'كوميديا', 'subject:(comedy OR comedies OR slapstick)'],
+    ['horror', 'رعب', 'subject:(horror OR zombie OR vampire OR monster)'],
+    ['scifi', 'خيال علمي', 'subject:("science fiction" OR sci-fi OR scifi OR space)'],
+    ['crime', 'جريمة ونوار', 'subject:("film noir" OR noir OR crime OR gangster OR detective OR mystery)'],
+    ['thriller', 'إثارة وتشويق', 'subject:(thriller OR suspense OR hitchcock)'],
+    ['drama', 'دراما', 'subject:drama'],
+    ['romance', 'رومانسية', 'subject:(romance OR romantic)'],
+    ['western', 'ويسترن', 'subject:(western OR westerns OR cowboy)'],
+    ['war', 'حروب', 'subject:(war OR "world war" OR military)'],
+    ['family', 'عائلي ورسوم', 'subject:(family OR animation OR cartoon OR children OR kids)'],
+    ['silent', 'سينما صامتة', 'subject:("silent film" OR silent OR chaplin OR keaton)'],
+    ['musical', 'موسيقي', 'subject:(musical OR music)']
+  ];
+  var lib = { genre: 'top', page: 0, done: false, busy: false, token: 0 };
+
+  function libQuery() {
+    var q = 'collection:feature_films AND mediatype:movies' + LIB_EXCLUDE;
+    var g = LIB_GENRES.filter(function (x) { return x[0] === lib.genre; })[0];
+    if (g && g[2]) q += ' AND ' + g[2];
+    var s = searchEl.value.trim().replace(/[()":]/g, ' ');
+    if (s) q += ' AND (title:(' + s + ') OR subject:(' + s + '))';
+    return IA + 'advancedsearch.php?q=' + encodeURIComponent(q) +
+      '&fl[]=identifier&fl[]=title&fl[]=year&fl[]=downloads&sort[]=downloads+desc&rows=60&page=' + lib.page + '&output=json';
+  }
+  function filmItem(d) {
+    var t = Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier);
+    return { kind: 'film', id: d.identifier, title: t, alt: d.identifier, logo: IA + 'services/img/' + d.identifier,
+             sub: d.year ? String(d.year).slice(0, 4) : 'فيلم كامل', badge: lib.genre === 'arabic' ? 'عربي' : '' };
+  }
+  function renderLibChips() {
+    chipsEl.innerHTML = '';
+    LIB_GENRES.forEach(function (g) {
+      var b = document.createElement('button');
+      b.className = 'chip focusable' + (lib.genre === g[0] ? ' active' : '');
+      b.dataset.genre = g[0]; b.textContent = g[1];
+      chipsEl.appendChild(b);
+    });
+  }
+  function showLibrary() {
+    state.view = 'channels'; state.country = null;
+    backBtn.classList.add('hidden');
+    titleEl.textContent = 'مكتبة الأفلام';
+    searchEl.placeholder = 'ابحث باسم الفيلم (بالإنجليزية)...';
+    renderLibChips();
+    lib.page = 0; lib.done = false; lib.busy = false; lib.token++;
+    var keepChip = document.activeElement && document.activeElement.classList.contains('chip');
+    loading('جارٍ تحميل الأفلام...');
+    libNextPage(function () { if (!keepChip && document.activeElement !== searchEl) focusGrid(false); });
+  }
+  function libNextPage(cb) {
+    if (lib.busy || lib.done) return;
+    lib.busy = true; lib.page++;
+    var token = lib.token, first = lib.page === 1;
+    fetchJSON(libQuery()).then(function (d) {
+      if (token !== lib.token || state.tab !== 'library') return;
+      var r = d.response || {}, docs = (r.docs || []).map(filmItem);
+      lib.busy = false;
+      if (lib.page * 60 >= (r.numFound || 0) || !docs.length) lib.done = true;
+      if (first) {
+        state.source = docs; state.items = docs; state.rendered = 0;
+        grid.innerHTML = ''; hideStatus();
+        countEl.textContent = '(' + (r.numFound || 0).toLocaleString('ar') + ' فيلم)';
+        if (!docs.length) showStatus('لا توجد أفلام مطابقة');
+        renderMore();
+      } else {
+        Array.prototype.push.apply(state.source, docs);
+        if (state.items !== state.source) Array.prototype.push.apply(state.items, docs);
+        renderMore();
+      }
+      if (cb) cb();
+    }).catch(function () {
+      lib.busy = false; lib.page--;
+      if (first && token === lib.token) offline(showLibrary);
+    });
+  }
+  function fetchJSON(url) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { ctrl && ctrl.abort(); }, 20000);
+    return fetch(url, { signal: ctrl && ctrl.signal }).then(function (r) {
+      clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+    });
+  }
+  /** يختار ملفات الفيديو (مع دعم الأفلام المقسّمة لأجزاء) والترجمة: العربية أولاً ثم الإنجليزية ثم التلقائية */
+  var LANG_AR = { ar: 'العربية', en: 'الإنجليزية', fr: 'الفرنسية', de: 'الألمانية', es: 'الإسبانية', it: 'الإيطالية', ru: 'الروسية' };
+  function pickFiles(meta) {
+    var files = meta.files || [], groups = {};
+    var md = meta.metadata || {}, filmLang = String([].concat(md.language || '')[0]).toLowerCase();
+    var langCode = /^ar|arab/.test(filmLang) ? 'ar' : /^(en|eng)/.test(filmLang) || !filmLang ? 'en' : filmLang.slice(0, 2);
+    // تجميع ملفات mp4 حسب الصيغة؛ ثم اختيار أفضل صيغة (h.264 حتى 720p)
+    files.forEach(function (f) {
+      if (!/\.(mp4|m4v)$/i.test(f.name || '')) return;
+      var key = f.format || 'mp4';
+      (groups[key] = groups[key] || []).push(f);
+    });
+    var best = null, bestScore = -1;
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k], h = +g[0].height || 0;
+      var score = (h ? (h <= 720 ? h : 720 - (h - 720) / 4) : 300) + (/h\.264|mpeg4/i.test(k) ? 50 : 0);
+      if (score > bestScore) { bestScore = score; best = g; }
+    });
+    if (!best) {
+      var alt = files.filter(function (f) { return /\.(ogv|webm)$/i.test(f.name); });
+      if (alt.length) best = [alt[0]];
+    }
+    if (!best) return { parts: [] };
+    var natural = function (x, y) { return x.name.localeCompare(y.name, undefined, { numeric: true }); };
+    best.sort(natural);
+    var subs = files.filter(function (f) { return /\.(srt|vtt)$/i.test(f.name || ''); }).map(function (f) { return f.name; });
+    var base = 'https://archive.org/download/' + encodeURIComponent(md.identifier) + '/';
+    var enc = function (n) { return n.split('/').map(encodeURIComponent).join('/'); };
+    var stem = function (n) { return n.replace(/(_512kb)?\.(mp4|m4v|ogv|webm)$/i, '').toLowerCase(); };
+    var tag = function (n) { var m = n.toLowerCase().match(/\.([a-z]{2,7})\.(srt|vtt)$/); return m ? m[1] : ''; };
+    var langOf = function (n) {
+      var t = tag(n);
+      if (t === 'asr') return { code: langCode, auto: true };
+      if (/^(ar|ara|arabic)$/.test(t) || /arab|عرب/i.test(n)) return { code: 'ar' };
+      if (/^(en|eng|english)$/.test(t) || /english/i.test(n)) return { code: 'en' };
+      return { code: t.slice(0, 2) || langCode };
+    };
+    var rank = function (n) {
+      var l = langOf(n);
+      return (l.code === 'ar' ? 0 : l.code === 'en' ? 2 : 4) + (l.auto ? 1 : 0);
+    };
+    return {
+      parts: best.map(function (f) {
+        var st = stem(f.name);
+        var own = subs.filter(function (n) { return n.toLowerCase().indexOf(st + '.') === 0; });
+        if (!own.length && best.length === 1) own = subs.slice();
+        own.sort(function (x, y) { return rank(x) - rank(y); });
+        var sub = own[0] || '', l = sub ? langOf(sub) : null;
+        return { video: base + enc(f.name), sub: sub ? base + enc(sub) : '', subLang: l ? l.code : '', subAuto: !!(l && l.auto) };
+      })
+    };
+  }
+  function playFilm(it) {
+    toast('جارٍ تجهيز الفيلم...');
+    fetchJSON(IA + 'metadata/' + encodeURIComponent(it.id)).then(function (meta) {
+      var parts = pickFiles(meta).parts;
+      if (!parts.length) { toast('عذراً، لا يتوفر ملف تشغيل لهذا الفيلم'); return; }
+      var p0 = parts[0];
+      if (p0.sub) toast('الترجمة: ' + (LANG_AR[p0.subLang] || p0.subLang) + (p0.subAuto ? ' (تلقائية)' : '') + (parts.length > 1 ? ' • الفيلم ' + parts.length + ' أجزاء' : ''));
+      else toast('لا تتوفر ترجمة لهذا الفيلم' + (parts.length > 1 ? ' • الفيلم ' + parts.length + ' أجزاء' : ''));
+      play(parts.map(function (p, i) {
+        return { name: it.title + (parts.length > 1 ? ' — الجزء ' + (i + 1) : ''), url: p.video, logo: it.logo, group: it.sub,
+                 vod: true, sub: p.sub, subLang: p.subLang, id: it.id };
+      }), 0);
+    }).catch(function () { toast('تعذّر تحميل الفيلم، تحقق من الاتصال وحاول مجدداً'); });
+  }
+
   function toChannelItem(c) {
     return {
       kind: 'channel', ch: c, title: c.name, logo: c.logo,
@@ -478,13 +640,14 @@
     var it = state.items[idx]; if (!it) return;
     state.lastFocus[viewKey()] = idx;
     if (it.kind === 'country') return showCountry(it.code, it.title);
+    if (it.kind === 'film') return playFilm(it);
     var list = state.items.map(function (x) { return x.ch; });
     play(list, idx);
   }
 
   function back() {
     if (!$('player').classList.contains('hidden')) { closeWebPlayer(); return true; }
-    if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; applySearch(); return true; }
+    if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; if (state.tab === 'library') showLibrary(); else applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
     return false;   // لا يوجد رجوع داخلي ← يغلق التطبيق (يقرره الطرف الأصلي)
   }
@@ -496,7 +659,7 @@
       // مشغل أندرويد الأصلي (ExoPlayer): أسرع وأقوى، ويدعم روابط http وكل الصيغ
       try {
         Android.play(JSON.stringify(list.map(function (c) {
-          return { name: c.name, url: c.url, logo: c.logo || '', group: groupAr(c.group), ua: c.ua || '', ref: c.ref || '', fav: isFav(c.url) };
+          return { name: c.name, url: c.url, logo: c.logo || '', group: groupAr(c.group), ua: c.ua || '', ref: c.ref || '', fav: isFav(c.url), vod: !!c.vod, sub: c.sub || '', subLang: c.subLang || '' };
         })), idx);
         return;
       } catch (e) {}
@@ -537,6 +700,24 @@
       msg.textContent = 'هذه القناة لا تعمل حالياً — استخدم ▲ ▼ للتنقل بين القنوات';
       msg.classList.remove('hidden');
     };
+    v.controls = !!c.vod;
+    Array.prototype.slice.call(v.querySelectorAll('track')).forEach(function (t) { t.remove(); });
+    if (c.vod) {
+      $('osd-sub').textContent = c.group || '';
+      v.src = c.url; v.onerror = function () { msg.textContent = 'تعذّر تشغيل الفيلم'; msg.classList.remove('hidden'); };
+      v.onended = function () {   // الانتقال تلقائياً للجزء التالي من الفيلم
+        var n = wp.list[wp.idx + 1];
+        if (n && n.vod && n.id === c.id) zap(1);
+      };
+      var pos = loadJSON('resume', {})[c.url];
+      if (pos) v.currentTime = pos;
+      if (c.sub) srtToVtt(c.sub).then(function (u) {
+        var tr = document.createElement('track'); tr.kind = 'subtitles'; tr.src = u; tr.srclang = c.subLang || 'ar'; tr.default = true;
+        v.appendChild(tr); if (v.textTracks[0]) v.textTracks[0].mode = 'showing';
+      }).catch(function () {});
+      v.play().catch(function () {});
+      return;
+    }
     if (window.Hls && Hls.isSupported() && !/\.(mp4|mkv)(\?|$)/i.test(c.url)) {
       hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 4 });
       hls.on(Hls.Events.ERROR, function (_, d) {
@@ -551,6 +732,20 @@
       v.play().catch(function () {});
     }
   }
+  function srtToVtt(url) {
+    return fetch(url).then(function (r) { return r.text(); }).then(function (t) {
+      var vtt = /^WEBVTT/.test(t) ? t : 'WEBVTT\n\n' + t.replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2');
+      return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+    });
+  }
+  // حفظ موضع المشاهدة للأفلام لاستكمالها لاحقاً
+  setInterval(function () {
+    var v = $('video'), c = wp.list[wp.idx];
+    if (!c || !c.vod || $('player').classList.contains('hidden') || !v.duration) return;
+    var r = loadJSON('resume', {});
+    if (v.currentTime > 30 && v.currentTime < v.duration - 60) r[c.url] = Math.floor(v.currentTime); else delete r[c.url];
+    saveJSON('resume', r);
+  }, 5000);
   function zap(d) { wp.idx = (wp.idx + d + wp.list.length) % wp.list.length; retryN = 0; startWeb(); }
   function showOsd() {
     var o = $('osd'); o.classList.remove('fade');
@@ -601,6 +796,13 @@
   document.addEventListener('keydown', function (e) {
     var k = e.key, playerOpen = !$('player').classList.contains('hidden');
     if (playerOpen) {
+      var cur = wp.list[wp.idx], vv = $('video');
+      if (cur && cur.vod) {
+        if (k === 'ArrowRight' || k === 'MediaFastForward') { vv.currentTime += 10; e.preventDefault(); showOsd(); return; }
+        if (k === 'ArrowLeft' || k === 'MediaRewind') { vv.currentTime = Math.max(0, vv.currentTime - 10); e.preventDefault(); showOsd(); return; }
+        if (k === 'Enter' || k === ' ' || k === 'MediaPlayPause') { if (vv.paused) vv.play(); else vv.pause(); e.preventDefault(); return; }
+        if (k === 'ArrowUp' || k === 'ArrowDown') { showOsd(); e.preventDefault(); return; }
+      }
       if (k === 'ArrowUp' || k === 'ChannelUp' || k === 'PageUp') { zap(-1); e.preventDefault(); }
       else if (k === 'ArrowDown' || k === 'ChannelDown' || k === 'PageDown') { zap(1); e.preventDefault(); }
       else if (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') { closeWebPlayer(); e.preventDefault(); }
@@ -650,7 +852,11 @@
   });
 
   var searchT;
-  searchEl.addEventListener('input', function () { clearTimeout(searchT); searchT = setTimeout(function () { applySearch(); }, 250); });
+  searchEl.addEventListener('input', function () {
+    clearTimeout(searchT);
+    if (state.tab === 'library') { searchT = setTimeout(function () { showLibrary(); }, 700); return; }
+    searchT = setTimeout(function () { applySearch(); }, 250);
+  });
   document.querySelectorAll('.tab').forEach(function (t) {
     t.addEventListener('click', function () { if (state.tab !== t.dataset.tab || state.country) setTab(t.dataset.tab); });
   });
