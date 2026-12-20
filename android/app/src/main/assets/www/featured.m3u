@@ -2,6 +2,47 @@
 # قنوات مفتوحة مجانية يبثها أصحابها للعموم. تم فحص الروابط في 2026-12-17.
 # الروابط قد تتغير مع الوقت؛ يمكن تحديث هذا الملف أو إضافة قوائم من داخل التطبيق.
 
+# ماسبيرو (الهيئة الوطنية للإعلام): بث رسمي مباشر عبر حسابها الرسمي على Dailymotion (بوابة ماسبيرو - NMA)
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",ماسبيرو زمان
+https://www.dailymotion.com/video/x8n6e4h
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",القناة الأولى
+https://www.dailymotion.com/video/x856hbh
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",القناة الثانية
+https://www.dailymotion.com/video/x8n6dm7
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",الفضائية المصرية
+https://www.dailymotion.com/video/x8o63b6
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",الفضائية المصرية (الموجهة لأمريكا)
+https://www.dailymotion.com/video/x84nun4
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل للدراما
+https://www.dailymotion.com/video/x8n6e3a
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل سينما
+https://www.dailymotion.com/video/x8n6do7
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل للأخبار
+https://www.dailymotion.com/video/x84nwne
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",Nile TV
+https://www.dailymotion.com/video/x8lr1r8
+#EXTINF:-1 group-title="ماسبيرو - بث رسمي",ماسبيرو مباشر
+https://www.dailymotion.com/video/x9b004c
+# إذاعات ماسبيرو الرسمية
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",إذاعة القرآن الكريم
+https://www.dailymotion.com/video/x84wyku
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",البرنامج العام
+https://www.dailymotion.com/video/x8n6dt3
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",صوت العرب
+https://www.dailymotion.com/video/x8n6dqq
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",إذاعة الأغاني
+https://www.dailymotion.com/video/x8n6dyz
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",راديو مصر
+https://www.dailymotion.com/video/x8n6dpk
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",الشرق الأوسط
+https://www.dailymotion.com/video/x8n6drt
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",الشباب والرياضة
+https://www.dailymotion.com/video/x8n6dzo
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",القاهرة الكبرى
+https://www.dailymotion.com/video/x8n6ebs
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",البرنامج الثقافي ودراما إف إم
+https://www.dailymotion.com/video/x8n6eci
+
 #EXTINF:-1 group-title="إخبارية عربية",الجزيرة
 https://live-hls-web-aja.getaj.net/AJA/index.m3u8
 #EXTINF:-1 group-title="إخبارية عربية",الجزيرة مباشر
@@ -120,9 +161,9 @@ https://www.youtube.com/watch?v=HfgIFGbdGJ0
 
 # مسلسلات مصرية قديمة: بث رسمي مجاني (ماسبيرو - التلفزيون المصري على يوتيوب، وقنوات شاهد المجانية)
 # لقنوات يوتيوب: الرابط الثاني (channel/.../live) احتياطي يبقى صالحاً حتى لو تغيّر رقم البث
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (يوتيوب)
 https://www.youtube.com/watch?v=RpOyP0JmtVs
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (رابط احتياطي)
+#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (يوتيوب - احتياطي)
 https://www.youtube.com/channel/UColf1L4k9OVGwzuwNkzEOLg/live
 #EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
 https://www.youtube.com/watch?v=oEUNOgvim1s
