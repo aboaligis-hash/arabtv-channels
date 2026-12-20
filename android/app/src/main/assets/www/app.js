@@ -223,10 +223,20 @@
     state.source = items;
     applySearch(keepFocus);
   }
+  /** توحيد النص للبحث: بلا أحرف كبيرة ولا علامات (é → e) ولا تشكيل عربي، وبلا مسافات أو رموز (+ . -)
+   *  فيجد «CineÉmotion» قناة «Cine+ Emotion»، و«الجزيره» قناة «الجزيرة» */
+  function norm(t) {
+    t = String(t || '').toLowerCase();
+    if (t.normalize) t = t.normalize('NFD');
+    return t.replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '')
+            .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+            .replace(/[\s+._\-'’:|()\[\]/]+/g, '');
+  }
   function applySearch(keepFocus) {
-    var q = searchEl.value.trim().toLowerCase();
+    var q = norm(searchEl.value);
     state.items = !q ? state.source : state.source.filter(function (it) {
-      return (it.title + ' ' + (it.sub || '') + ' ' + (it.alt || '')).toLowerCase().indexOf(q) >= 0;
+      if (it._n === undefined) it._n = norm(it.title + ' ' + (it.sub || '') + ' ' + (it.alt || ''));
+      return it._n.indexOf(q) >= 0;
     });
     countEl.textContent = state.items.length ? '(' + state.items.length + ')' : '';
     grid.innerHTML = ''; state.rendered = 0;
