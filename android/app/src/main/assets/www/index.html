@@ -28,10 +28,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4h-4Z"/></svg>
       <span>أفلام</span>
     </button>
-    <button class="tab focusable" id="tab-library" data-tab="library" role="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6Zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm-8 12.5v-9l6 4.5-6 4.5Z"/></svg>
-      <span>مكتبة الأفلام</span>
-    </button>
     <button class="tab focusable" id="tab-all" data-tab="all" role="tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6h-7.6l3.3-3.3-.7-.7L12 6 8 2l-.7.7L10.6 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2Zm0 14H3V8h18v12ZM9 10v8l7-4-7-4Z"/></svg>
       <span>الكل</span>
@@ -49,6 +45,10 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
     <input id="search" class="focusable" type="search" placeholder="بحث..." autocomplete="off">
   </label>
+  <span class="last" id="last-update"></span>
+  <button class="refresh focusable" id="refresh" aria-label="تحديث القنوات" title="تحديث القنوات">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
+  </button>
 </section>
 <div id="chips" class="chips hidden"></div>
 

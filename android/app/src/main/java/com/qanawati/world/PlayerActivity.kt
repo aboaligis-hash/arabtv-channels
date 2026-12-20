@@ -147,15 +147,15 @@ class PlayerActivity : AppCompatActivity() {
     private fun startChannel() {
         val ch = channels[index]
         ui.removeCallbacks(retryRunnable)
-        // قناة يوتيوب أثناء التنقل بين القنوات: نعرض رسالة، وزر OK يفتحها في يوتيوب
+        // قنوات يوتيوب (مثل ماسبيرو زمان) تُشغَّل داخل التطبيق في مشغل يوتيوب مدمج
         if (Youtube.isYoutube(ch.url)) {
             player?.release(); player = null; playerView.player = null
-            loading.visibility = View.GONE
-            message.text = "${ch.name}\nقناة يوتيوب — اضغط OK لفتحها\nأو ▲ ▼ للتنقل"
-            message.visibility = View.VISIBLE
+            message.visibility = View.GONE
+            showYoutube(ch.url)
             showOsd()
             return
         }
+        hideYoutube()
         message.visibility = View.GONE
         loading.visibility = View.VISIBLE
         showOsd()
@@ -332,8 +332,58 @@ class PlayerActivity : AppCompatActivity() {
         ui.postDelayed(retryRunnable, delay)
     }
 
+    // ===== مشغل يوتيوب المدمج =====
+    private var yt: android.webkit.WebView? = null
+    private var ytPlaying = true
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun ytView(): android.webkit.WebView {
+        yt?.let { return it }
+        val w = android.webkit.WebView(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            isFocusable = false                       // أزرار الريموت تبقى للمشغل (▲ ▼ للتنقل)
+            isFocusableInTouchMode = false
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webChromeClient = android.webkit.WebChromeClient()
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun onPageFinished(view: android.webkit.WebView, url: String) { loading.visibility = View.GONE }
+            }
+        }
+        // نضيفه فوق مشغل الفيديو وتحت شريط المعلومات
+        (playerView.parent as android.widget.FrameLayout).addView(w, 1,
+            android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
+        yt = w
+        return w
+    }
+
+    private fun showYoutube(url: String) {
+        loading.visibility = View.VISIBLE
+        playerView.visibility = View.INVISIBLE
+        val w = ytView()
+        w.visibility = View.VISIBLE
+        ytPlaying = true
+        w.loadDataWithBaseURL(Youtube.ORIGIN + "/", Youtube.embedPage(url), "text/html", "utf-8", null)
+        ui.postDelayed({ loading.visibility = View.GONE }, 6_000)
+    }
+
+    private fun hideYoutube() {
+        yt?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
+        playerView.visibility = View.VISIBLE
+    }
+
+    /** إيقاف/تشغيل فيديو يوتيوب عبر واجهة IFrame الرسمية */
+    private fun ytToggle() {
+        val cmd = if (ytPlaying) "pauseVideo" else "playVideo"
+        ytPlaying = !ytPlaying
+        yt?.evaluateJavascript("document.getElementById('f').contentWindow.postMessage('{\"event\":\"command\",\"func\":\"$cmd\",\"args\":[]}','*')", null)
+        showOsd()
+    }
+
     private fun retryNow() {
-        channels.getOrNull(index)?.let { if (Youtube.isYoutube(it.url)) { Youtube.open(this, it.url); return } }
+        channels.getOrNull(index)?.let { if (Youtube.isYoutube(it.url)) { startChannel(); return } }
         retries = 0
         startChannel()
     }
@@ -392,7 +442,8 @@ class PlayerActivity : AppCompatActivity() {
         if (isOk(keyCode)) {
             // ضغطة قصيرة: إعادة المحاولة إن كانت القناة متعطلة، وإلا إظهار المعلومات
             if (event.isTracking && !event.isCanceled) {
-                if (message.visibility == View.VISIBLE) retryNow() else showOsd()
+                if (yt?.visibility == View.VISIBLE) ytToggle()
+                else if (message.visibility == View.VISIBLE) retryNow() else showOsd()
             }
             return true
         }
@@ -415,11 +466,13 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (wasPlaying && channels.getOrNull(index)?.let { Youtube.isYoutube(it.url) } == true) { startChannel(); return }
         if (wasPlaying) player?.let { if (!isVod) it.seekToDefaultPosition(); it.prepare(); it.play() }
     }
 
     override fun onStop() {
-        wasPlaying = player != null
+        wasPlaying = player != null || yt?.visibility == View.VISIBLE
+        yt?.loadUrl("about:blank")
         savePosition()
         player?.pause()
         super.onStop()
@@ -431,6 +484,7 @@ class PlayerActivity : AppCompatActivity() {
         ui.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        yt?.destroy()
         super.onDestroy()
     }
 

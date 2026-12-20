@@ -50,6 +50,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .search svg{margin-left:.5rem}
 .search input{background:none;border:0;outline:0;color:#eef1f8;font:inherit;font-size:.95rem;padding:.6rem 0;width:100%;min-width:0}
 
+/* زر التحديث */
+.refresh{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  width:2.5rem;height:2.5rem;border-radius:50%;background:#1a2136;color:#cfd6ea;margin-right:.6rem;-webkit-flex:none;flex:none}
+.refresh:focus{box-shadow:0 0 0 .2rem #fff;-webkit-transform:scale(1.1);transform:scale(1.1);color:#fff}
+.refresh.spin svg{-webkit-animation:spin .9s linear infinite;animation:spin .9s linear infinite}
+.last{color:#6f7893;font-size:.75rem;white-space:nowrap;margin-right:.6rem}
+
 /* ===== تصنيفات الأفلام ===== */
 .chips{display:-webkit-flex;display:flex;overflow-x:auto;overflow-y:hidden;padding:.2rem 2rem .8rem;-webkit-flex:none;flex:none;white-space:nowrap}
 .chips::-webkit-scrollbar{display:none}
@@ -143,7 +150,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     padding:.5rem .1rem;margin:0 .1rem;font-size:.78rem;border-radius:.9rem}
   .tab svg{margin:0 0 .2rem}
   .toolbar{-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:.5rem .8rem}
-  .search{width:100%;max-width:none;min-width:0;margin:.6rem 0 0;-webkit-order:5;order:5}
+  .search{width:auto;-webkit-flex:1 1 70%;flex:1 1 70%;max-width:none;min-width:0;margin:.6rem 0 0;-webkit-order:5;order:5}
+  .refresh{-webkit-order:6;order:6;margin:.6rem .5rem 0 0}
+  .last{display:none}
   .chips{padding:.2rem .8rem .7rem}
   .grid{padding:.4rem .5rem 3rem}
   .card,.skeleton{width:-webkit-calc(33.333% - .6rem);width:calc(33.333% - .6rem);height:8rem;margin:.3rem}

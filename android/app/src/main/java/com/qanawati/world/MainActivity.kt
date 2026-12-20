@@ -127,9 +127,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun openYoutube(url: String) = runOnUiThread { Youtube.open(this@MainActivity, url) }
-
-        @JavascriptInterface
         fun checkUpdate() = runOnUiThread { Updater.checkAsync(this@MainActivity, force = true) }
 
         @JavascriptInterface
