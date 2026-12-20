@@ -549,7 +549,7 @@
 
   function toChannelItem(c) {
     return {
-      kind: 'channel', ch: c, title: c.name, logo: logoFor(c),
+      kind: 'channel', ch: c, title: c.name, logo: logoFor(c), alt: c.src || '',
       sub: c.featured ? (c.group || 'مختارة') : groupAr(c.group),
       badge: isPlaceholder(c.url) ? 'اشتراك' : (failed[c.url] && Date.now() - failed[c.url] < 432e5 ? 'غير متاحة مؤقتاً' : '')
     };
@@ -625,7 +625,7 @@
   };
   window.onChannelOk = function (url) { if (failed[url]) { delete failed[url]; saveJSON('failed', failed); } };
 
-  var hls = null, wp = { list: [], idx: 0 }, osdT, retryN = 0;
+  var hls = null, wp = { list: [], idx: 0, dir: 1, streak: 0, skipT: 0 }, osdT, retryN = 0;
   function webPlay(list, idx) {
     wp.list = list; wp.idx = (idx + list.length) % list.length; retryN = 0;
     $('player').classList.remove('hidden');
@@ -642,7 +642,17 @@
     var fail = function () {
       if (retryN++ < 2) return setTimeout(startWeb, 1500);
       window.onChannelFailed(c.url);
-      msg.textContent = 'هذه القناة لا تعمل حالياً — استخدم ▲ ▼ للتنقل بين القنوات';
+      if (wp.list.length > 1 && wp.streak < 12) {
+        // التخطي التلقائي للقناة التالية في نفس اتجاه التنقل
+        wp.streak++;
+        msg.textContent = '«' + c.name + '» لا تعمل حالياً — الانتقال إلى القناة التالية...';
+        msg.classList.remove('hidden');
+        clearTimeout(wp.skipT);
+        wp.skipT = setTimeout(function () { wp.idx = (wp.idx + wp.dir + wp.list.length) % wp.list.length; retryN = 0; startWeb(); }, 2000);
+        return;
+      }
+      wp.streak = 0;
+      msg.textContent = 'عدة قنوات متتالية لا تعمل — تحقق من الإنترنت، أو استخدم ▲ ▼ للتنقل';
       msg.classList.remove('hidden');
     };
     // قنوات يوتيوب: تُعرض داخل التطبيق في مشغل مدمج
@@ -682,7 +692,7 @@
         if (d.type === Hls.ErrorTypes.MEDIA_ERROR) return hls.recoverMediaError();
         fail();
       });
-      hls.on(Hls.Events.MANIFEST_PARSED, function () { retryN = 0; window.onChannelOk(c.url); v.play().catch(function () {}); });
+      hls.on(Hls.Events.MANIFEST_PARSED, function () { retryN = 0; wp.streak = 0; window.onChannelOk(c.url); v.play().catch(function () {}); });
       hls.loadSource(c.url); hls.attachMedia(v);
     } else {
       v.src = c.url; v.onerror = fail;
@@ -703,12 +713,13 @@
     if (v.currentTime > 30 && v.currentTime < v.duration - 60) r[c.url] = Math.floor(v.currentTime); else delete r[c.url];
     saveJSON('resume', r);
   }, 5000);
-  function zap(d) { wp.idx = (wp.idx + d + wp.list.length) % wp.list.length; retryN = 0; startWeb(); }
+  function zap(d) { clearTimeout(wp.skipT); wp.dir = d < 0 ? -1 : 1; wp.streak = 0; wp.idx = (wp.idx + d + wp.list.length) % wp.list.length; retryN = 0; startWeb(); }
   function showOsd() {
     var o = $('osd'); o.classList.remove('fade');
     clearTimeout(osdT); osdT = setTimeout(function () { o.classList.add('fade'); }, 4000);
   }
   function closeWebPlayer() {
+    clearTimeout(wp.skipT);
     var yf = $('yt-frame'); if (yf) { yf.src = 'about:blank'; yf.style.display = 'none'; }
     if (hls) { hls.destroy(); hls = null; }
     var v = $('video'); v.pause(); v.removeAttribute('src'); v.load();

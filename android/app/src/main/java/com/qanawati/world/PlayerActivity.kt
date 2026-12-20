@@ -147,6 +147,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun startChannel() {
         val ch = channels[index]
         ui.removeCallbacks(retryRunnable)
+        ui.removeCallbacks(watchdog); ui.removeCallbacks(skipRunnable)
         // قنوات يوتيوب (مثل ماسبيرو زمان) تُشغَّل داخل التطبيق في مشغل يوتيوب مدمج
         if (Youtube.isYoutube(ch.url)) {
             player?.release(); player = null; playerView.player = null
@@ -200,6 +201,11 @@ class PlayerActivity : AppCompatActivity() {
         p.setMediaItem(item)
         p.prepare()
 
+        // مراقبة: إن لم تبدأ القناة خلال 20 ثانية (تعلق دون خطأ) نعتبرها لا تعمل
+        everReady = false
+        ui.removeCallbacks(watchdog)
+        if (!ch.vod) ui.postDelayed(watchdog, 20_000)
+
         // استكمال الفيلم من حيث توقفت
         if (ch.vod) {
             val pos = resumePrefs.getLong(ch.url, 0L)
@@ -218,6 +224,8 @@ class PlayerActivity : AppCompatActivity() {
                     loading.visibility = View.GONE
                     message.visibility = View.GONE
                     retries = 0
+                    everReady = true; skipStreak = 0
+                    ui.removeCallbacks(watchdog)
                     if (!isVod) ChannelStore.results[channels[index].url] = true
                 }
                 Player.STATE_ENDED -> {
@@ -237,6 +245,11 @@ class PlayerActivity : AppCompatActivity() {
             val p = player ?: return
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 p.seekToDefaultPosition(); p.prepare(); return
+            }
+            // قناة لم تعمل إطلاقاً: محاولتان سريعتان ثم ننتقل للقناة التالية تلقائياً
+            if (!isVod && !everReady && isOnline()) {
+                if (retries < 2) { retries++; scheduleRetry(1_000L * retries) } else channelDead()
+                return
             }
             if (retries < maxRetries) {
                 retries++
@@ -388,8 +401,51 @@ class PlayerActivity : AppCompatActivity() {
         startChannel()
     }
 
+    // ===== التخطي التلقائي للقنوات التي لا تعمل =====
+    private var everReady = false        // هل عملت القناة الحالية ولو لحظة؟
+    private var skipStreak = 0           // عدد القنوات المتتالية التي تم تخطيها
+    private var lastDir = 1              // آخر اتجاه تنقّل (لنكمل في نفس الاتجاه)
+    private val skipRunnable = Runnable { autoZap() }
+    private val watchdog = Runnable { if (!everReady && !isVod && isOnline()) channelDead() }
+
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        @Suppress("DEPRECATION")
+        return cm.activeNetworkInfo?.isConnected == true
+    }
+
+    private fun channelDead() {
+        val ch = channels.getOrNull(index) ?: return
+        ui.removeCallbacks(retryRunnable); ui.removeCallbacks(watchdog)
+        player?.stop()
+        loading.visibility = View.GONE
+        ChannelStore.results[ch.url] = false
+        if (channels.size < 2 || skipStreak >= 12) {
+            // قنوات كثيرة متتالية لا تعمل: غالباً مشكلة اتصال، فنتوقف عن التخطي ونعيد المحاولة
+            message.text = "عدة قنوات متتالية لا تعمل — تحقق من الإنترنت\nجارٍ إعادة المحاولة تلقائياً... أو ▲ ▼ للتنقل"
+            message.visibility = View.VISIBLE
+            skipStreak = 0
+            scheduleRetry(20_000)
+            return
+        }
+        skipStreak++
+        message.text = "«${ch.name}» لا تعمل حالياً\nالانتقال إلى القناة التالية..."
+        message.visibility = View.VISIBLE
+        ui.removeCallbacks(skipRunnable)
+        ui.postDelayed(skipRunnable, 2_000)
+    }
+
+    private fun autoZap() {
+        index = (index + lastDir + channels.size) % channels.size
+        retries = 0
+        startChannel()
+    }
+
     private fun zap(delta: Int) {
         if (channels.isEmpty()) return
+        lastDir = if (delta < 0) -1 else 1
+        skipStreak = 0
+        ui.removeCallbacks(skipRunnable)
         index = (index + delta + channels.size) % channels.size
         retries = 0
         showOsd()
@@ -473,6 +529,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         wasPlaying = player != null || yt?.visibility == View.VISIBLE
         yt?.loadUrl("about:blank")
+        ui.removeCallbacks(skipRunnable); ui.removeCallbacks(watchdog)
         savePosition()
         player?.pause()
         super.onStop()
@@ -481,7 +538,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); hideSystemBars() }
 
     override fun onDestroy() {
-        ui.removeCallbacksAndMessages(null)
+        ui.removeCallbacksAndMessages(null)   // يشمل التخطي التلقائي والمراقبة
         player?.release()
         player = null
         yt?.destroy()
