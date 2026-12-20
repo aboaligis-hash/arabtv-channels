@@ -16,6 +16,12 @@
     OWN_REPO + 'mirror/'            // نسخة احتياطية تُحدَّث يومياً في مستودعك عبر GitHub Actions
   ];
   var FEATURED = [OWN_REPO + 'channels.m3u', 'featured.m3u'];
+  // مصدر أساسي ثانٍ: مشروع Free-TV (قنوات مجانية رسمية فقط) + نسختان احتياطيتان
+  var FREETV = [
+    'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8',
+    'https://cdn.jsdelivr.net/gh/Free-TV/IPTV@master/playlist.m3u8',
+    OWN_REPO + 'mirror/freetv.m3u'
+  ];
   var REFRESH_MS = 3 * 60 * 60 * 1000;   // تحديث القوائم في الخلفية كل 3 ساعات
   var PAGE = 90;                           // عدد البطاقات التي تُرسم في كل دفعة
 
@@ -107,7 +113,7 @@
   function userUrl(u) { return isNative ? '/proxy?url=' + encodeURIComponent(u) : u; }
   var forceRefresh = false;   // يُفعَّل عند الضغط على زر التحديث
   function getPlaylist(path, onUpdate) {
-    var urls = path === '@featured' ? FEATURED : path.indexOf('user:') === 0 ? [userUrl(path.slice(5))] : MIRRORS.map(function (m) { return m + path; });
+    var urls = path === '@featured' ? FEATURED : path === '@freetv' ? FREETV : path.indexOf('user:') === 0 ? [userUrl(path.slice(5))] : MIRRORS.map(function (m) { return m + path; });
     return cacheGet(path).then(function (c) {
       var fresh = function () {
         return fetchFirst(urls).then(function (t) { cachePut(path, t); return t; });
@@ -142,7 +148,8 @@
           group: attr(l, 'group-title'),
           ua: attr(l, 'http-user-agent'),
           ref: attr(l, 'http-referrer'),
-          id: attr(l, 'tvg-id')
+          id: attr(l, 'tvg-id'),
+          country: attr(l, 'tvg-country')
         };
       } else if (l.indexOf('#EXTVLCOPT:http-user-agent=') === 0 && cur) {
         cur.ua = l.split('=').slice(1).join('=');
@@ -156,8 +163,17 @@
     }
     return out;
   }
+  var freeCache = { text: null, list: [] };
+  function freeList(text) {
+    if (freeCache.text !== text) freeCache = { text: text, list: parseM3U(text || '', function (c) { c.src = 'Free-TV'; }) };
+    return freeCache.list;
+  }
+  function freeForCountry(text, code) {
+    var cc = code === 'uk' ? 'GB' : code.toUpperCase();
+    return freeList(text).filter(function (c) { return (c.country || '').toUpperCase() === cc && !/^VOD/i.test(c.group || ''); });
+  }
   function cleanName(n) {
-    return n.replace(/\s*\[(Not 24\/7|Geo-blocked)\]\s*/gi, ' ')
+    return n.replace(/\s*\[(Not 24\/7|Geo-blocked)\]\s*/gi, ' ').replace(/[\u24B6-\u24E9]/g, '')
             .replace(/\s*\((\d{3,4}p|SD|HD)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim();
   }
   function groupAr(g) {
@@ -316,16 +332,24 @@
     searchEl.value = ''; searchEl.placeholder = 'ابحث عن قناة...';
     loading('جارٍ تحميل قنوات ' + name + '...');
     var token = viewKey();
-    var render = function (text, keep) {
+    var main = null, free = null;
+    var render = function (keep) {
       if (viewKey() !== token) return;
-      var items = sortWorkingFirst(parseM3U(text)).map(toChannelItem);
+      var list = main ? parseM3U(main) : [], seen = {};
+      list.forEach(function (c) { seen[c.url] = 1; });
+      if (free) freeForCountry(free, code).forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; list.push(c); } });
+      if (!list.length && (!main || !free)) return;
+      var items = sortWorkingFirst(list).map(toChannelItem);
       countryCounts[code] = items.length; saveJSON('countryCounts', countryCounts);
       setItems(items, keep);
       focusGrid(keep);
     };
-    getPlaylist('countries/' + code + '.m3u', function (t) { render(t, true); })
-      .then(function (t) { render(t, false); })
-      .catch(function () { offline(function () { showCountry(code, name); }); });
+    var pm = getPlaylist('countries/' + code + '.m3u', function (t) { main = t; render(true); }).then(function (t) { main = t; }).catch(function () {});
+    var pf = getPlaylist('@freetv', function (t) { free = t; render(true); }).then(function (t) { free = t; }).catch(function () {});
+    Promise.all([pm, pf]).then(function () {
+      if (!main && !free) return offline(function () { showCountry(code, name); });
+      render(false);
+    });
   }
 
   function showAll() {
@@ -335,7 +359,7 @@
     searchEl.placeholder = 'ابحث في كل القنوات...';
     loading('جارٍ تحميل كل قنوات العالم...');
     var token = viewKey();
-    var feat = '', all = '', mine = {};
+    var feat = '', all = '', free = '', mine = {};
     var render = function (keep) {
       if (viewKey() !== token) return;
       var items = [], userNames = {};
@@ -350,19 +374,21 @@
         if (!(isPlaceholder(c.url) && userNames[nameKey(c.name)])) items.push(c);
       });
       var seen = {}; items.forEach(function (c) { seen[c.url] = 1; });
-      if (all) parseM3U(all).forEach(function (c) { if (!seen[c.url]) items.push(c); });
+      if (all) parseM3U(all).forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; items.push(c); } });
+      if (free) freeList(free).forEach(function (c) { if (!seen[c.url]) { seen[c.url] = 1; items.push(c); } });
       if (!items.length) return;
       setItems(sortWorkingFirst(items).map(toChannelItem), keep);
       focusGrid(keep);
     };
     var pf = getPlaylist('@featured', function (t) { feat = t; render(true); }).then(function (t) { feat = t; }).catch(function () {});
     var pa = getPlaylist('index.m3u', function (t) { all = t; render(true); }).then(function (t) { all = t; }).catch(function () {});
+    var pft = getPlaylist('@freetv', function (t) { free = t; render(true); }).then(function (t) { free = t; }).catch(function () {});
     var pu = userLists.map(function (l) {
       return getPlaylist('user:' + l.url, function (t) { mine[l.url] = t; render(true); })
         .then(function (t) { mine[l.url] = t; }).catch(function () {});
     });
-    Promise.all([pf, pa].concat(pu)).then(function () {
-      if (!feat && !all) return offline(showAll);
+    Promise.all([pf, pa, pft].concat(pu)).then(function () {
+      if (!feat && !all && !free) return offline(showAll);
       render(false);
     });
   }
@@ -414,13 +440,18 @@
     ['classic', 'كلاسيك', /classic|retro|golden|vintage|oldies|\b(19)?[4-8]0s\b|black ?& ?white|western|cowboy/i],
     ['war', 'حروب وتاريخ', /\bwar\b|military|history|historic|battle/i],
     ['docs', 'وثائقية', /document|docu|true story|biograph/i],
+    ['freetv', 'أفلام مجانية (Free-TV)', null],
     ['paid', 'قنوات مدفوعة', null],
     ['euro', 'أوروبية', null],
     ['usa', 'أمريكية', null]
   ];
   state.genre = 'all';
 
-  function ccOf(c) { var m = (c.id || '').match(/\.([a-z]{2})@/i); return m ? m[1].toLowerCase() : ''; }
+  function ccOf(c) {
+    var m = (c.id || '').match(/\.([a-z]{2})(@|$)/i);
+    var cc = m ? m[1].toLowerCase() : (c.country || '').toLowerCase();
+    return cc === 'gb' ? 'uk' : cc;
+  }
   function movieTags(c) {
     var cc = ccOf(c), t = { all: 1 };
     if (ARAB_CC.indexOf(cc) >= 0) t.arabic = 1;
@@ -466,15 +497,22 @@
     searchEl.placeholder = 'ابحث عن قناة أفلام...';
     if (!keepFocus) loading('جارٍ تحميل قنوات الأفلام...');
     var token = viewKey();
+    var movText = null, freeText = null;
     var render = function (text, keep) {
       if (viewKey() !== token) return;
-      var list = parseM3U(text);   // كل القنوات كما في المصدر، ومنها قنوات الاشتراك المدفوعة
+      if (text !== undefined) movText = text;
+      var list = parseM3U(movText || '');   // كل القنوات كما في المصدر، ومنها قنوات الاشتراك المدفوعة
+      var seenM = {}; list.forEach(function (c) { seenM[c.url] = 1; });
+      if (freeText) freeList(freeText).forEach(function (c) {
+        if ((/movie|cinema|film/i.test(c.group || '') || /movie|cinema|film|kino|cine\b/i.test(c.name)) && !seenM[c.url]) { seenM[c.url] = 1; list.push(c); }
+      });
       list = list.map(function (c, i) { c._r = movieRank(c); c._o = i; return c; })
                  .sort(function (a, b) { return a._r - b._r || a._o - b._o; });
       movieItems = sortWorkingFirst(list).map(function (c) {
         var it = toChannelItem(c);
         it.tags = movieTags(c);
         if (PAID.test(c.name)) { it.tags.paid = 1; it.badge = 'مدفوعة'; }
+        if (c.src === 'Free-TV') it.tags.freetv = 1;
         var cc = ccOf(c);
         // القنوات العربية التي تعرض أفلاماً أجنبية بترجمة عربية، مقابل قنوات الأفلام العربية
         var foreign = /max|hollywood|bollywood|action|thriller|cinema ?[12]|movies/i.test(c.name) && !/rotana|nile/i.test(c.name);
@@ -486,9 +524,11 @@
       filterMovies(keep);
       if (!keep) focusGrid(false);
     };
+    getPlaylist('@freetv', function (t) { freeText = t; render(undefined, true); })
+      .then(function (t) { freeText = t; if (movText !== null) render(undefined, true); }).catch(function () {});
     getPlaylist('categories/movies.m3u', function (t) { render(t, true); })
       .then(function (t) { render(t, !!keepFocus); })
-      .catch(function () { offline(showMovies); });
+      .catch(function () { if (freeText) render('', false); else offline(showMovies); });
   }
 
   // ===================== شعارات مخصصة =====================
@@ -851,7 +891,7 @@
       if (!silent) toast(ok ? 'تم التحديث ✓' : 'تعذّر التحديث، تحقق من الإنترنت');
     };
     // جلب أحدث نسخة من كل القوائم الأساسية، ثم إعادة عرض الشاشة الحالية
-    Promise.all([getPlaylist('@featured'), getPlaylist('index.m3u'), getPlaylist('categories/movies.m3u')].concat(userLists.map(function (l) { return getPlaylist('user:' + l.url); })).map(function (p) {
+    Promise.all([getPlaylist('@featured'), getPlaylist('index.m3u'), getPlaylist('categories/movies.m3u'), getPlaylist('@freetv')].concat(userLists.map(function (l) { return getPlaylist('user:' + l.url); })).map(function (p) {
       return p.then(function () { return true; }, function () { return false; });
     })).then(function (r) {
       var ok = r.indexOf(true) >= 0;
