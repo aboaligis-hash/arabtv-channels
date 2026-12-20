@@ -207,7 +207,7 @@
   }
   function makeCard(item, idx) {
     var b = document.createElement('button');
-    b.className = 'card focusable' + (item.kind === 'country' ? ' country' : '');
+    b.className = 'card focusable' + (item.kind === 'country' ? ' country' : item.cover ? ' film' : '');
     b.dataset.idx = idx;
     var logo = document.createElement('div'); logo.className = 'logo';
     if (item.logo) {
@@ -294,10 +294,10 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (['countries', 'favorites', 'movies', 'all'].indexOf(tab) < 0) tab = state.tab = 'countries';   // تبويب محذوف (مثل مكتبة الأفلام)
+    if (['countries', 'favorites', 'movies', 'all', 'search'].indexOf(tab) < 0) tab = state.tab = 'countries';   // تبويب محذوف (مثل مكتبة الأفلام)
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
-    chipsEl.classList.toggle('hidden', tab !== 'movies');
-    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else showAll();
+    chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'search');
+    if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else if (tab === 'search') showSearch(); else showAll();
   }
 
   var countryCounts = loadJSON('countryCounts', {});
@@ -393,6 +393,237 @@
     });
   }
 
+  // ===================== بحث الفيديو في منصات الإنترنت =====================
+  // YouTube (عبر خوادم Invidious/Piped الوسيطة، بلا مفتاح) + Dailymotion + PeerTube + Internet Archive
+  // النتائج تُشغَّل داخل التطبيق؛ X وإنستغرام وتيك توك وفيسبوك وGoogle تُفتح صفحات بحثها داخل التطبيق.
+  var VS_SOURCES = [
+    ['youtube', 'YouTube'], ['dailymotion', 'Dailymotion'], ['archive', 'Internet Archive'], ['peertube', 'PeerTube']
+  ];
+  var VS_EXTERNAL = [
+    ['x', 'X', function (q) { return 'https://x.com/search?q=' + encodeURIComponent(q) + '&f=video'; }],
+    ['instagram', 'Instagram', function (q) { return 'https://www.instagram.com/explore/search/keyword/?q=' + encodeURIComponent(q); }],
+    ['tiktok', 'TikTok', function (q) { return 'https://www.tiktok.com/search/video?q=' + encodeURIComponent(q); }],
+    ['facebook', 'Facebook', function (q) { return 'https://www.facebook.com/search/videos/?q=' + encodeURIComponent(q); }],
+    ['google', 'Google فيديو', function (q) { return 'https://www.google.com/search?tbm=vid&q=' + encodeURIComponent(q); }]
+  ];
+  var vs = { q: '', filter: 'all', results: {}, errors: {}, token: 0 };
+
+  function vsFetch(url, ms) {   // في تطبيق أندرويد عبر الوكيل الداخلي (بلا قيود CORS)
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { ctrl && ctrl.abort(); }, ms || 12000);
+    return fetch(isNative ? '/proxy?url=' + encodeURIComponent(url) : url, { signal: ctrl && ctrl.signal })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+  function fmtDur(s) {
+    if (typeof s === 'string' && isNaN(+s)) return s;   // مدة جاهزة مثل «36:01» أو «مباشر»
+    s = Math.round(+s || 0); if (!s) return '';
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return h ? h + ':' + p(m) + ':' + p(x) : m + ':' + p(x);
+  }
+  function vItem(src, title, url, thumb, dur, by) {
+    return { kind: 'channel', cover: true, title: title, logo: thumb, badge: src, alt: src + ' ' + (by || ''),
+             sub: [by, fmtDur(dur)].filter(Boolean).join(' • '),
+             ch: { name: title, url: url, logo: thumb, group: src + (by ? ' • ' + by : '') }, src: src };
+  }
+
+  // ---- YouTube بلا مفتاح: نجرّب خوادم Invidious ثم Piped، ونتذكر آخر خادم نجح ----
+  var INV_DEFAULT = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://yewtu.be', 'https://invidious.privacyredirect.com'];
+  var PIPED_DEFAULT = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee'];
+  function ytServers() {
+    var saved = loadJSON('ytServers', null);
+    if (saved && Date.now() - saved.t < 24 * 3600 * 1000) return Promise.resolve(saved);
+    var inv = vsFetch('https://api.invidious.io/instances.json?sort_by=health', 10000).then(function (list) {
+      return list.filter(function (x) { return x[1] && x[1].api && x[1].type === 'https'; }).map(function (x) { return x[1].uri; }).slice(0, 8);
+    }).catch(function () { return []; });
+    var pip = vsFetch('https://piped-instances.kavin.rocks/', 10000).then(function (list) {
+      return list.map(function (x) { return x.api_url; }).filter(Boolean).slice(0, 6);
+    }).catch(function () { return []; });
+    return Promise.all([inv, pip]).then(function (r) {
+      var s = { t: Date.now(), inv: r[0].length ? r[0] : INV_DEFAULT, piped: r[1].length ? r[1] : PIPED_DEFAULT };
+      saveJSON('ytServers', s); return s;
+    });
+  }
+  // الطريقة الأساسية (في تطبيق أندرويد): واجهة البحث الداخلية ليوتيوب نفسه (مثل تطبيق NewPipe)، بلا مفتاح
+  function searchYouTubeInner(q) {
+    var body = JSON.stringify({
+      context: { client: { clientName: 'WEB', clientVersion: '2.20241120.01.00', hl: 'ar', gl: 'EG' } },
+      query: q, params: 'EgIQAQ%3D%3D'   // فيديوهات فقط
+    });
+    var url = 'https://www.youtube.com/youtubei/v1/search?prettyPrint=false';
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { ctrl && ctrl.abort(); }, 12000);
+    return fetch('/proxy?url=' + encodeURIComponent(url) + '&post=' + encodeURIComponent(body), { signal: ctrl && ctrl.signal })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var out = [], seen = {};
+        var runs = function (o) { return o && o.runs ? o.runs.map(function (r) { return r.text; }).join('') : (o && o.simpleText) || ''; };
+        (function walk(o) {
+          if (!o || typeof o !== 'object') return;
+          if (o.videoRenderer && o.videoRenderer.videoId && !seen[o.videoRenderer.videoId]) {
+            var v = o.videoRenderer; seen[v.videoId] = 1;
+            out.push(vItem('YouTube', runs(v.title), 'https://www.youtube.com/watch?v=' + v.videoId,
+                           'https://i.ytimg.com/vi/' + v.videoId + '/mqdefault.jpg', runs(v.lengthText) || 'مباشر', runs(v.ownerText)));
+            return;
+          }
+          for (var k in o) if (o.hasOwnProperty(k)) walk(o[k]);
+        })(d);
+        if (!out.length) throw new Error('empty');
+        return out;
+      });
+  }
+  function searchYouTube(q) {
+    if (isNative) return searchYouTubeInner(q).catch(function () { return searchYouTubeMirrors(q); });
+    return searchYouTubeMirrors(q);
+  }
+  // احتياطي: خوادم Invidious و Piped الوسيطة
+  function searchYouTubeMirrors(q) {
+    return ytServers().then(function (srv) {
+      var good = loadJSON('ytGood', '');
+      var tries = [];
+      srv.inv.forEach(function (u) { tries.push(['inv', u]); });
+      srv.piped.forEach(function (u) { tries.push(['piped', u]); });
+      tries.sort(function (a, b) { return (b[1] === good) - (a[1] === good); });
+      tries = tries.slice(0, 6);
+      var i = 0;
+      function next() {
+        if (i >= tries.length) return Promise.reject(new Error('all servers failed'));
+        var t = tries[i++];
+        var url = t[0] === 'inv' ? t[1] + '/api/v1/search?type=video&q=' + encodeURIComponent(q)
+                                 : t[1] + '/search?filter=videos&q=' + encodeURIComponent(q);
+        return vsFetch(url, 9000).then(function (d) {
+          var list = t[0] === 'inv' ? d : (d.items || []);
+          var out = [];
+          list.forEach(function (v) {
+            var id = t[0] === 'inv' ? v.videoId : ((v.url || '').match(/v=([\w-]{6,})/) || [])[1];
+            if (!id || (v.type && v.type !== 'video' && v.type !== 'stream')) return;
+            out.push(vItem('YouTube', v.title, 'https://www.youtube.com/watch?v=' + id, 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg',
+                           t[0] === 'inv' ? v.lengthSeconds : v.duration, t[0] === 'inv' ? v.author : v.uploaderName));
+          });
+          if (!out.length && list.length === 0) throw new Error('empty');
+          saveJSON('ytGood', t[1]);
+          return out;
+        }).catch(next);
+      }
+      return next();
+    });
+  }
+  function searchDailymotion(q) {
+    return vsFetch('https://api.dailymotion.com/videos?fields=id,title,thumbnail_360_url,duration,owner.screenname&limit=40&search=' + encodeURIComponent(q))
+      .then(function (d) {
+        return (d.list || []).map(function (v) {
+          return vItem('Dailymotion', v.title, 'https://www.dailymotion.com/video/' + v.id, v.thumbnail_360_url, v.duration, v['owner.screenname']);
+        });
+      });
+  }
+  function searchPeerTube(q) {
+    return vsFetch('https://sepiasearch.org/api/v1/search/videos?count=40&sort=-match&search=' + encodeURIComponent(q))
+      .then(function (d) {
+        return (d.data || []).filter(function (v) { return v.embedUrl; }).map(function (v) {
+          var by = v.channel && v.channel.displayName || v.account && v.account.displayName || '';
+          return vItem('PeerTube', v.name, v.embedUrl, v.thumbnailUrl || v.previewUrl, v.duration, by);
+        });
+      });
+  }
+  function searchArchive(q) {
+    var qq = 'mediatype:movies AND (title:(' + q.replace(/[()":]/g, ' ') + '))';
+    return vsFetch('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(qq) +
+                   '&fl[]=identifier&fl[]=title&fl[]=year&sort[]=downloads+desc&rows=40&output=json')
+      .then(function (d) {
+        return ((d.response || {}).docs || []).map(function (v) {
+          var t = Array.isArray(v.title) ? v.title[0] : v.title;
+          return vItem('Internet Archive', t || v.identifier, 'https://archive.org/embed/' + v.identifier,
+                       'https://archive.org/services/img/' + v.identifier, 0, v.year ? String(v.year).slice(0, 4) : '');
+        });
+      });
+  }
+  var VS_FN = { youtube: searchYouTube, dailymotion: searchDailymotion, peertube: searchPeerTube, archive: searchArchive };
+
+  function vsRenderChips() {
+    chipsEl.innerHTML = '';
+    var add = function (key, label, cls) {
+      var b = document.createElement('button');
+      b.className = 'chip focusable ' + (cls || '') + (vs.filter === key ? ' active' : '');
+      b.dataset.vs = key; b.innerHTML = label; chipsEl.appendChild(b);
+    };
+    var total = 0; for (var k in vs.results) total += vs.results[k].length;
+    add('all', 'كل المنصات' + (vs.q ? ' <small>' + total + '</small>' : ''));
+    VS_SOURCES.forEach(function (s) {
+      var n = vs.results[s[0]], err = vs.errors[s[0]];
+      add(s[0], s[1] + (vs.q ? ' <small>' + (err ? '✕' : n ? n.length : '…') + '</small>' : ''));
+    });
+    VS_EXTERNAL.forEach(function (s) { add('ext:' + s[0], s[1] + ' ↗', 'ext'); });
+  }
+  function vsShow(keep) {
+    var keys = vs.filter === 'all' ? VS_SOURCES.map(function (s) { return s[0]; }) : [vs.filter];
+    // دمج متناوب: في كل دورة نتيجتان من يوتيوب ونتيجة من كل منصة أخرى (الأكثر صلة أولاً)
+    var out = [], pos = {}, left = true;
+    keys.forEach(function (k) { pos[k] = 0; });
+    while (left) {
+      left = false;
+      keys.forEach(function (k) {
+        var l = vs.results[k] || [], n = k === 'youtube' && keys.length > 1 ? 2 : 1;
+        for (var j = 0; j < n && pos[k] < l.length; j++) out.push(l[pos[k]++]);
+        if (pos[k] < l.length) left = true;
+      });
+    }
+    state.source = out; state.items = out; state.rendered = 0;
+    grid.innerHTML = ''; hideStatus();
+    countEl.textContent = out.length ? '(' + out.length + ')' : '';
+    if (!vs.q) showStatus('اكتب ما تبحث عنه في مربع البحث بالأعلى ثم اضغط OK<br><small>يبحث في YouTube و Dailymotion و PeerTube و Internet Archive معاً.<br>' +
+                          'أزرار X و Instagram و TikTok و Facebook و Google ↗ تفتح البحث في مواقعها داخل التطبيق.</small>');
+    else if (!out.length) {
+      var pending = VS_SOURCES.some(function (s) { return !vs.results[s[0]] && !vs.errors[s[0]]; });
+      showStatus(pending ? '<div class="spinner"></div>جارٍ البحث في المنصات...' : 'لا توجد نتائج. جرّبي كلمات أخرى أو منصة أخرى ↗');
+    }
+    renderMore(keep ? (state.lastFocus[viewKey()] || 0) + 1 : 0);
+  }
+  function videoSearch(q) {
+    q = (q || '').trim(); if (!q) return;
+    vs.q = q; vs.results = {}; vs.errors = {}; var token = ++vs.token;
+    saveJSON('vsLast', q);
+    vsRenderChips(); vsShow(false);
+    VS_SOURCES.forEach(function (s) {
+      VS_FN[s[0]](q).then(function (list) {
+        if (token !== vs.token) return;
+        vs.results[s[0]] = list;
+      }).catch(function () {
+        if (token !== vs.token) return;
+        vs.errors[s[0]] = 1; vs.results[s[0]] = [];
+        if (s[0] === 'youtube') toast('يوتيوب: الخوادم الوسيطة مشغولة الآن، جرّب بعد قليل');
+      }).then(function () {
+        if (token !== vs.token || state.tab !== 'search') return;
+        var ae = document.activeElement, hadFocus = ae && ae.classList.contains('card');
+        var curItem = hadFocus ? state.items[+ae.dataset.idx] : null;
+        var chipKey = ae && ae.classList.contains('chip') ? ae.dataset.vs : null;
+        vsRenderChips(); vsShow(false);
+        if (curItem) {   // نبقي التركيز على نفس الفيديو رغم وصول نتائج جديدة
+          var ni = state.items.indexOf(curItem);
+          if (ni >= 0) { renderMore(ni + 1); var el = grid.querySelector('[data-idx="' + ni + '"]'); if (el) el.focus({ preventScroll: true }); }
+        } else if (chipKey) {
+          var c2 = chipsEl.querySelector('[data-vs="' + chipKey + '"]'); if (c2) c2.focus();
+        } else if (document.activeElement !== searchEl && state.items.length) focusGrid(false);
+      });
+    });
+  }
+  function showSearch() {
+    state.view = 'channels'; state.country = null;
+    backBtn.classList.add('hidden');
+    titleEl.textContent = 'بحث الفيديو';
+    searchEl.placeholder = 'ابحث عن فيديو في يوتيوب والمنصات...';
+    searchEl.value = vs.q || loadJSON('vsLast', '') || '';
+    vsRenderChips(); vsShow(false);
+    if (!vs.q) setTimeout(function () { searchEl.focus(); }, 50);
+  }
+  function openExternal(key) {
+    var q = (searchEl.value || vs.q || '').trim();
+    if (!q) { toast('اكتب كلمة البحث أولاً'); searchEl.focus(); return; }
+    var e = VS_EXTERNAL.filter(function (x) { return x[0] === key; })[0];
+    var url = e[2](q);
+    if (isNative && Android.openBrowser) { toast('جارٍ فتح ' + e[1] + '...'); Android.openBrowser(url); }
+    else window.open(url, '_blank');
+  }
+
   // ===================== المفضلة =====================
   function isFav(url) { for (var i = 0; i < favs.length; i++) if (favs[i].url === url) return true; return false; }
   function slim(c) { return { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', ua: c.ua || '', ref: c.ref || '' }; }
@@ -483,6 +714,13 @@
   }
   chipsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
+    if (state.tab === 'search') {
+      var key = b.dataset.vs;
+      if (key.indexOf('ext:') === 0) { openExternal(key.slice(4)); return; }
+      vs.filter = key; vsRenderChips(); vsShow(false);
+      var nb = chipsEl.querySelector('[data-vs="' + key + '"]'); if (nb) nb.focus();
+      return;
+    }
     chipsEl.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('active', x === b); });
     state.genre = b.dataset.genre; filterMovies(false);
     b.focus();
@@ -573,7 +811,7 @@
   function back() {
     if (!dlg.classList.contains('hidden')) { closeLists(); return true; }
     if (!$('player').classList.contains('hidden')) { closeWebPlayer(); return true; }
-    if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; applySearch(); return true; }
+    if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; if (state.tab !== 'search') applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
     return false;   // لا يوجد رجوع داخلي ← يغلق التطبيق (يقرره الطرف الأصلي)
   }
@@ -581,7 +819,11 @@
   // ===================== التشغيل =====================
   var YT_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i;
   function isYT(url) { return YT_RE.test(url || ''); }
+  function isEmbed(url) { return isYT(url) || /dailymotion\.com\/video\/|\/videos\/embed\/|archive\.org\/embed\//i.test(url || ''); }
   function ytEmbed(url) {
+    var dm = url.match(/dailymotion\.com\/video\/([a-z0-9]+)/i);
+    if (dm) return 'https://www.dailymotion.com/embed/video/' + dm[1] + '?autoplay=1';
+    if (/\/videos\/embed\/|archive\.org\/embed\//i.test(url)) return url + (url.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1';
     var m = url.match(/[?&]v=([\w-]{6,})/) || url.match(/youtu\.be\/([\w-]{6,})/);
     if (m) return 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0&playsinline=1';
     var ch = url.match(/\/channel\/(UC[\w-]+)/);
@@ -657,7 +899,7 @@
     };
     // قنوات يوتيوب: تُعرض داخل التطبيق في مشغل مدمج
     var yf = $('yt-frame');
-    if (isYT(c.url)) {
+    if (isEmbed(c.url)) {
       v.pause(); v.removeAttribute('src'); v.style.display = 'none';
       if (!yf) { yf = document.createElement('iframe'); yf.id = 'yt-frame'; yf.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
         yf.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); yf.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0';
@@ -807,7 +1049,9 @@
       if (inSearch && (k === 'ArrowLeft' || k === 'ArrowRight') && searchEl.value) return; // تحريك المؤشر داخل النص
       e.preventDefault(); moveFocus(dirs[k]);
     } else if (k === 'Enter' && inSearch) {
-      e.preventDefault(); searchEl.blur(); focusGrid(false);
+      e.preventDefault(); searchEl.blur();
+      if (state.tab === 'search') { videoSearch(searchEl.value); return; }
+      focusGrid(false);
     } else if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack' || (k === 'Backspace' && !inSearch)) {
       e.preventDefault(); back();
     }
@@ -923,6 +1167,7 @@
   var searchT;
   searchEl.addEventListener('input', function () {
     clearTimeout(searchT);
+    if (state.tab === 'search') return;   // في بحث الفيديو: البحث عند الضغط على OK فقط
     searchT = setTimeout(function () { applySearch(); }, 250);
   });
   document.querySelectorAll('.tab').forEach(function (t) {

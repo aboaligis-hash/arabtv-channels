@@ -56,7 +56,7 @@ class MainActivity : AppCompatActivity() {
                     intercept(android.net.Uri.parse(url))
 
                 private fun intercept(u: android.net.Uri): WebResourceResponse? =
-                    if (u.host == "appassets.androidplatform.net" && u.path == "/proxy") proxy(u.getQueryParameter("url"))
+                    if (u.host == "appassets.androidplatform.net" && u.path == "/proxy") proxy(u.getQueryParameter("url"), u.getQueryParameter("post"))
                     else loader.shouldInterceptRequest(u)
 
                 // إن تعطلت عملية WebView لا يُغلق التطبيق؛ نعيد إنشاء الواجهة
@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
      * وكيل داخلي لجلب قوائم M3U التي يضيفها المستخدم: كثير من خوادم IPTV لا تسمح بالجلب من صفحة ويب (CORS)،
      * فنجلبها هنا من التطبيق نفسه ونعيدها للواجهة. يعمل في خيط الخلفية الذي يستدعي منه WebView هذه الدالة.
      */
-    private fun proxy(target: String?): WebResourceResponse {
+    private fun proxy(target: String?, postBody: String? = null): WebResourceResponse {
         val headers = mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store")
         fun fail(code: Int, msg: String) =
             WebResourceResponse("text/plain", "utf-8", code, msg, headers, java.io.ByteArrayInputStream(ByteArray(0)))
@@ -128,8 +128,16 @@ class MainActivity : AppCompatActivity() {
                 val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
                     instanceFollowRedirects = false
                     connectTimeout = 20_000; readTimeout = 40_000
-                    setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
                     setRequestProperty("Accept", "*/*")
+                    if (postBody != null) {
+                        // طلب POST بجسم JSON (مثل بحث يوتيوب الداخلي) بهوية متصفح عادي
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")
+                        setRequestProperty("Content-Type", "application/json")
+                        requestMethod = "POST"; doOutput = true
+                        outputStream.use { it.write(postBody.toByteArray(Charsets.UTF_8)) }
+                    } else {
+                        setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
+                    }
                 }
                 val code = c.responseCode
                 if (code in 300..399 && c.getHeaderField("Location") != null) {
@@ -161,6 +169,12 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 startActivity(Intent(this@MainActivity, PlayerActivity::class.java).putExtra("index", index))
             }
+        }
+
+        @JavascriptInterface
+        fun openBrowser(url: String) = runOnUiThread {
+            if (url.startsWith("https://") || url.startsWith("http://"))
+                startActivity(Intent(this@MainActivity, BrowserActivity::class.java).putExtra("url", url))
         }
 
         @JavascriptInterface

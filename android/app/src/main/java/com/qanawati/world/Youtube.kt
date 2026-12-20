@@ -11,10 +11,17 @@ object Youtube {
     /** نطاق الصفحة المضيفة للمشغل (يُرسل كـ Referer/origin كما تطلب يوتيوب) */
     const val ORIGIN = "https://appassets.androidplatform.net"
 
-    fun isYoutube(url: String) = RE.containsMatchIn(url)
+    // منصات تُشغَّل عبر مشغلها المدمج: YouTube و Dailymotion و PeerTube و Internet Archive
+    private val EMBED_RE = Regex("""(?i)dailymotion\.com/video/|/videos/embed/|archive\.org/embed/""")
+    fun isYoutube(url: String) = RE.containsMatchIn(url) || EMBED_RE.containsMatchIn(url)
 
     /** رابط التضمين المناسب: فيديو محدد أو البث المباشر الحالي لقناة */
     fun embedUrl(url: String): String {
+        Regex("""(?i)dailymotion\.com/video/([a-z0-9]+)""").find(url)?.let {
+            return "https://www.dailymotion.com/embed/video/${it.groupValues[1]}?autoplay=1"
+        }
+        if (Regex("""(?i)/videos/embed/|archive\.org/embed/""").containsMatchIn(url))
+            return url + (if ('?' in url) "&" else "?") + "autoplay=1"
         val u = Uri.parse(url)
         val id = u.getQueryParameter("v")
             ?: Regex("""youtu\.be/([\w-]{6,})""").find(url)?.groupValues?.get(1)

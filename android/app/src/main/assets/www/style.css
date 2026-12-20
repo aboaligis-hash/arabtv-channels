@@ -88,6 +88,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .chip.active{background:#fff;color:#111}
 .chip:focus{box-shadow:0 0 0 .2rem #fff;-webkit-transform:scale(1.06);transform:scale(1.06);color:#fff;background:#2f3a5e}
 .chip.active:focus{color:#111;background:#fff}
+.chip.ext{background:#24203a;color:#c9b8ff;border:.1rem solid #3d3463}
 
 /* ===== الشبكة (flex-wrap بدلاً من grid) ===== */
 .grid{-webkit-flex:1;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:.6rem 1.6rem 3rem;
