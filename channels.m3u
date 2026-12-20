@@ -2,46 +2,40 @@
 # قنوات مفتوحة مجانية يبثها أصحابها للعموم. تم فحص الروابط في 2026-12-17.
 # الروابط قد تتغير مع الوقت؛ يمكن تحديث هذا الملف أو إضافة قوائم من داخل التطبيق.
 
-# ماسبيرو (الهيئة الوطنية للإعلام): بث رسمي مباشر عبر حسابها الرسمي على Dailymotion (بوابة ماسبيرو - NMA)
+# ماسبيرو (الهيئة الوطنية للإعلام): البث الرسمي من صفحات البث في موقعها maspero.eg (المشغل يعرض الفيديو فقط بملء الشاشة)
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",ماسبيرو زمان
-https://www.dailymotion.com/video/x8n6e4h
+https://www.maspero.eg/stream/6
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",القناة الأولى
-https://www.dailymotion.com/video/x856hbh
+https://www.maspero.eg/stream/2
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",القناة الثانية
-https://www.dailymotion.com/video/x8n6dm7
+https://www.maspero.eg/stream/3
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",الفضائية المصرية
-https://www.dailymotion.com/video/x8o63b6
-#EXTINF:-1 group-title="ماسبيرو - بث رسمي",الفضائية المصرية (الموجهة لأمريكا)
-https://www.dailymotion.com/video/x84nun4
+https://www.maspero.eg/stream/4
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل للدراما
-https://www.dailymotion.com/video/x8n6e3a
-#EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل سينما
-https://www.dailymotion.com/video/x8n6do7
+https://www.maspero.eg/stream/19
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",النيل للأخبار
-https://www.dailymotion.com/video/x84nwne
+https://www.maspero.eg/stream/1
 #EXTINF:-1 group-title="ماسبيرو - بث رسمي",Nile TV
-https://www.dailymotion.com/video/x8lr1r8
-#EXTINF:-1 group-title="ماسبيرو - بث رسمي",ماسبيرو مباشر
-https://www.dailymotion.com/video/x9b004c
+https://www.maspero.eg/stream/5
 # إذاعات ماسبيرو الرسمية
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",إذاعة القرآن الكريم
-https://www.dailymotion.com/video/x84wyku
+https://www.maspero.eg/stream/7
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",البرنامج العام
-https://www.dailymotion.com/video/x8n6dt3
+https://www.maspero.eg/stream/10
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",صوت العرب
-https://www.dailymotion.com/video/x8n6dqq
+https://www.maspero.eg/stream/9
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",إذاعة الأغاني
-https://www.dailymotion.com/video/x8n6dyz
+https://www.maspero.eg/stream/13
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",راديو مصر
-https://www.dailymotion.com/video/x8n6dpk
+https://www.maspero.eg/stream/8
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",الشرق الأوسط
-https://www.dailymotion.com/video/x8n6drt
+https://www.maspero.eg/stream/16
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",الشباب والرياضة
-https://www.dailymotion.com/video/x8n6dzo
+https://www.maspero.eg/stream/11
 #EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",القاهرة الكبرى
-https://www.dailymotion.com/video/x8n6ebs
-#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",البرنامج الثقافي ودراما إف إم
-https://www.dailymotion.com/video/x8n6eci
+https://www.maspero.eg/stream/14
+#EXTINF:-1 group-title="إذاعات مصرية - ماسبيرو",البرنامج الثقافي
+https://www.maspero.eg/stream/12
 
 #EXTINF:-1 group-title="إخبارية عربية",الجزيرة
 https://live-hls-web-aja.getaj.net/AJA/index.m3u8

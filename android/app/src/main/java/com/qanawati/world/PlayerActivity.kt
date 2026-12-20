@@ -361,7 +361,14 @@ class PlayerActivity : AppCompatActivity() {
             settings.mediaPlaybackRequiresUserGesture = false
             webChromeClient = android.webkit.WebChromeClient()
             webViewClient = object : android.webkit.WebViewClient() {
-                override fun onPageFinished(view: android.webkit.WebView, url: String) { loading.visibility = View.GONE }
+                override fun onPageFinished(view: android.webkit.WebView, url: String) {
+                    if (Youtube.isPage(url)) {
+                        // نكرر الحقن عدة مرات لأن مشغل الصفحة يُنشأ بعد تحميلها بقليل
+                        for (d in longArrayOf(0, 1500, 3000, 5000, 8000, 12000))
+                            ui.postDelayed({ if (yt?.visibility == View.VISIBLE) view.evaluateJavascript(Youtube.PAGE_INJECT, null) }, d)
+                        ui.postDelayed({ loading.visibility = View.GONE }, 3000)
+                    } else loading.visibility = View.GONE
+                }
             }
         }
         // نضيفه فوق مشغل الفيديو وتحت شريط المعلومات
@@ -378,7 +385,8 @@ class PlayerActivity : AppCompatActivity() {
         val w = ytView()
         w.visibility = View.VISIBLE
         ytPlaying = true
-        w.loadDataWithBaseURL(Youtube.ORIGIN + "/", Youtube.embedPage(url), "text/html", "utf-8", null)
+        if (Youtube.isPage(url)) w.loadUrl(url)   // الصفحة الرسمية نفسها كما يفتحها المتصفح
+        else w.loadDataWithBaseURL(Youtube.ORIGIN + "/", Youtube.embedPage(url), "text/html", "utf-8", null)
         ui.postDelayed({ loading.visibility = View.GONE }, 6_000)
     }
 

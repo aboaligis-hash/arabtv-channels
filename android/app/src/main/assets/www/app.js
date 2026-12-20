@@ -819,7 +819,7 @@
   // ===================== التشغيل =====================
   var YT_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i;
   function isYT(url) { return YT_RE.test(url || ''); }
-  function isEmbed(url) { return isYT(url) || /dailymotion\.com\/video\/|\/videos\/embed\/|archive\.org\/embed\//i.test(url || ''); }
+  function isEmbed(url) { return isYT(url) || /dailymotion\.com\/video\/|\/videos\/embed\/|archive\.org\/embed\/|maspero\.eg\/stream\//i.test(url || ''); }
   function ytEmbed(url) {
     var dm = url.match(/dailymotion\.com\/video\/([a-z0-9]+)/i);
     if (dm) return 'https://www.dailymotion.com/embed/video/' + dm[1] + '?autoplay=1';

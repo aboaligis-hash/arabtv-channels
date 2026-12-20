@@ -13,7 +13,34 @@ object Youtube {
 
     // منصات تُشغَّل عبر مشغلها المدمج: YouTube و Dailymotion و PeerTube و Internet Archive
     private val EMBED_RE = Regex("""(?i)dailymotion\.com/video/|/videos/embed/|archive\.org/embed/""")
-    fun isYoutube(url: String) = RE.containsMatchIn(url) || EMBED_RE.containsMatchIn(url)
+    /** صفحات بث رسمية تُفتح كما هي (مثل maspero.eg/stream/6) لأن أصحابها يقصرون البث على موقعهم */
+    private val PAGE_RE = Regex("""(?i)^https?://(www\.)?maspero\.eg/stream/\d+""")
+    fun isPage(url: String) = PAGE_RE.containsMatchIn(url)
+    fun isYoutube(url: String) = RE.containsMatchIn(url) || EMBED_RE.containsMatchIn(url) || isPage(url)
+
+    /** سكربت يُحقن في صفحة البث الرسمية: يعرض المشغل فقط بملء الشاشة ويشغّله بالصوت */
+    val PAGE_INJECT = """(function(){
+  /* صفحة البث الرسمية: نعرض مشغل البث فقط بملء الشاشة ونخفي باقي الصفحة */
+  if (!document.getElementById('qw-style')) {
+    var st = document.createElement('style'); st.id = 'qw-style';
+    st.textContent =
+      'html,body{background:#000!important;overflow:hidden!important;margin:0!important}' +
+      'body *{visibility:hidden!important}' +
+      '.dailymotion-player-root,.dailymotion-player-root *{visibility:visible!important}' +
+      '.dailymotion-player-root{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;' +
+      'padding:0!important;margin:0!important;z-index:2147483647!important;background:#000!important}' +
+      '.dailymotion-player-wrapper{position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;' +
+      'width:100%!important;height:100%!important;transform:none!important;border-radius:0!important;box-shadow:none!important}' +
+      'iframe.dailymotion-player{width:100%!important;height:100%!important}' +
+      '.dailymotion-player-close-compliant-button{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  var root = document.querySelector('.dailymotion-player-root');
+  if (root) root.scrollIntoView({ block: 'start' });
+  /* تشغيل بالصوت عبر واجهة مشغل Dailymotion الرسمية في الصفحة */
+  try { if (window.dailymotion && dailymotion.getPlayer) dailymotion.getPlayer().then(function (p) { p.setMute(false); p.play(); }); } catch (e) {}
+  return !!root;
+})();"""
 
     /** رابط التضمين المناسب: فيديو محدد أو البث المباشر الحالي لقناة */
     fun embedUrl(url: String): String {
