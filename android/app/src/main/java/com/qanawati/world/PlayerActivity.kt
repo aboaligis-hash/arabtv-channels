@@ -118,6 +118,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         ui.postDelayed(saveRunnable, 10_000)
         setupBar()
+        ui.postDelayed(barTicker, 500)
 
         startChannel()
     }
@@ -372,6 +373,17 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
         }
+        // اللمس على الفيديو (مثل يوتيوب): نقرة تُظهر/تُخفي الشريط، ونقرتان على الجانب تقدّم أو ترجع 10 ثوانٍ
+        val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean { toggleBar(); return true }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (e.x < w.width / 2f) ytSeekBy(-10.0) else ytSeekBy(10.0)
+                return true
+            }
+        })
+        @SuppressLint("ClickableViewAccessibility")
+        w.setOnTouchListener { _, ev -> taps.onTouchEvent(ev); true }   // اللمس للتطبيق لا لصفحة يوتيوب
         // إشعار انتهاء الفيديو من صفحة المشغل → الحلقة التالية
         w.addJavascriptInterface(object {
             @android.webkit.JavascriptInterface fun ended() { runOnUiThread { onEmbedEnded() } }
@@ -442,7 +454,15 @@ class PlayerActivity : AppCompatActivity() {
     private var ytCur = 0.0
     private var ytDur = 0.0
     private var seekingUntil = 0L        // لا نحدّث الشريط من الصفحة مباشرة بعد التقديم اليدوي
-    private val hideBar = Runnable { ytBar.visibility = View.GONE }
+    // يختفي الشريط بعد 5 ثوانٍ، إلا أثناء الإيقاف المؤقت (مثل يوتيوب)
+    private val hideBar: Runnable = object : Runnable {
+        override fun run() { if (ytPlaying) ytBar.visibility = View.GONE else ui.postDelayed(this, 5_000) }
+    }
+
+    private fun toggleBar() {
+        if (ytBar.visibility == View.VISIBLE) { ui.removeCallbacks(hideBar); ytBar.visibility = View.GONE }
+        else { showBar(); showOsd() }
+    }
 
     private fun setupBar() {
         ytBar = findViewById(R.id.ytBar); ytSeekRow = findViewById(R.id.ytSeekRow)
@@ -471,11 +491,33 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun onEmbedProgress(cur: Double, dur: Double, state: Int) {
         if (yt?.visibility != View.VISIBLE) return
-        if (state == 1) ytPlaying = true else if (state == 2) ytPlaying = false
+        if (state == 1) ytPlaying = true else if (state == 2) { if (ytPlaying) { ytPlaying = false; showBar() } }
         ytPlayBtn.text = if (ytPlaying) "⏸" else "▶"
         if (dur > 0) ytDur = dur
         if (System.currentTimeMillis() < seekingUntil) return
-        ytCur = cur
+        // الصفحة تكرر آخر وقت وصلها؛ لا نعتمد إلا على وقت جديد فعلاً، وإلا يكمل المؤقت التحريك
+        if (cur != lastPageCur) {
+            lastPageCur = cur
+            lastProgressAt = System.currentTimeMillis()
+            ytCur = cur
+        }
+        renderBar()
+    }
+
+    // إن توقفت الصفحة عن إرسال الوقت مؤقتاً، نكمل تحريك الشريط بأنفسنا أثناء التشغيل
+    private var lastProgressAt = 0L
+    private var lastPageCur = -1.0
+    private val barTicker = object : Runnable {
+        override fun run() {
+            if (yt?.visibility == View.VISIBLE && ytPlaying && ytDur > 0 &&
+                System.currentTimeMillis() - lastProgressAt > 1_200 && System.currentTimeMillis() > seekingUntil) {
+                ytCur = (ytCur + 0.5).coerceAtMost(ytDur); renderBar()
+            }
+            ui.postDelayed(this, 500)
+        }
+    }
+
+    private fun renderBar() {
         // البث المباشر بلا مدة: نخفي شريط التقدم ونبقي أزرار السابقة/التالية
         ytSeekRow.visibility = if (ytDur > 0) View.VISIBLE else View.GONE
         if (ytDur > 0) {
@@ -622,7 +664,7 @@ class PlayerActivity : AppCompatActivity() {
         if (isOk(keyCode)) {
             // ضغطة قصيرة: إعادة المحاولة إن كانت القناة متعطلة، وإلا إظهار المعلومات
             if (event.isTracking && !event.isCanceled) {
-                if (yt?.visibility == View.VISIBLE) ytToggle()
+                if (yt?.visibility == View.VISIBLE) { if (ytBar.visibility == View.VISIBLE) ytToggle() else { showBar(); showOsd() } }
                 else if (message.visibility == View.VISIBLE) retryNow() else showOsd()
             }
             return true
