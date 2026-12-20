@@ -103,9 +103,11 @@
     return next();
   }
   /** يعيد النسخة المخزنة فوراً (إن وجدت) ثم يحدّث في الخلفية؛ onUpdate تُستدعى عند وصول نسخة أحدث */
+  // روابط القوائم الخاصة: في تطبيق أندرويد تُجلب عبر وكيل داخلي (/proxy) لأن كثيراً من خوادم IPTV لا تسمح بالجلب من المتصفح
+  function userUrl(u) { return isNative ? '/proxy?url=' + encodeURIComponent(u) : u; }
   var forceRefresh = false;   // يُفعَّل عند الضغط على زر التحديث
   function getPlaylist(path, onUpdate) {
-    var urls = path === '@featured' ? FEATURED : MIRRORS.map(function (m) { return m + path; });
+    var urls = path === '@featured' ? FEATURED : path.indexOf('user:') === 0 ? [userUrl(path.slice(5))] : MIRRORS.map(function (m) { return m + path; });
     return cacheGet(path).then(function (c) {
       var fresh = function () {
         return fetchFirst(urls).then(function (t) { cachePut(path, t); return t; });
@@ -333,11 +335,20 @@
     searchEl.placeholder = 'ابحث في كل القنوات...';
     loading('جارٍ تحميل كل قنوات العالم...');
     var token = viewKey();
-    var feat = '', all = '';
+    var feat = '', all = '', mine = {};
     var render = function (keep) {
       if (viewKey() !== token) return;
-      var items = [];
-      if (feat) items = parseM3U(feat, function (c) { c.featured = true; });
+      var items = [], userNames = {};
+      // 1) قوائمي الخاصة أولاً
+      userLists.forEach(function (l) {
+        if (!mine[l.url]) return;
+        parseM3U(mine[l.url], function (c) { c.featured = true; c.group = l.name + (c.group ? ' • ' + c.group : ''); userNames[nameKey(c.name)] = 1; })
+          .forEach(function (c) { items.push(c); });
+      });
+      // 2) قنواتي المختارة (القناة المدرجة بالاسم فقط تُخفى إن وُجدت في قوائمي)
+      if (feat) parseM3U(feat, function (c) { c.featured = true; }).forEach(function (c) {
+        if (!(isPlaceholder(c.url) && userNames[nameKey(c.name)])) items.push(c);
+      });
       var seen = {}; items.forEach(function (c) { seen[c.url] = 1; });
       if (all) parseM3U(all).forEach(function (c) { if (!seen[c.url]) items.push(c); });
       if (!items.length) return;
@@ -346,7 +357,11 @@
     };
     var pf = getPlaylist('@featured', function (t) { feat = t; render(true); }).then(function (t) { feat = t; }).catch(function () {});
     var pa = getPlaylist('index.m3u', function (t) { all = t; render(true); }).then(function (t) { all = t; }).catch(function () {});
-    Promise.all([pf, pa]).then(function () {
+    var pu = userLists.map(function (l) {
+      return getPlaylist('user:' + l.url, function (t) { mine[l.url] = t; render(true); })
+        .then(function (t) { mine[l.url] = t; }).catch(function () {});
+    });
+    Promise.all([pf, pa].concat(pu)).then(function () {
       if (!feat && !all) return offline(showAll);
       render(false);
     });
@@ -516,6 +531,7 @@
   }
 
   function back() {
+    if (!dlg.classList.contains('hidden')) { closeLists(); return true; }
     if (!$('player').classList.contains('hidden')) { closeWebPlayer(); return true; }
     if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
@@ -663,11 +679,13 @@
 
   // ===================== التنقل بالريموت (Spatial Navigation) =====================
   function focusables() {
-    return Array.prototype.filter.call(document.querySelectorAll('.focusable'), function (el) {
+    var root = dlg && !dlg.classList.contains('hidden') ? dlg : document;
+    return Array.prototype.filter.call(root.querySelectorAll('.focusable'), function (el) {
       return el.offsetParent !== null;
     });
   }
   function focusGrid(keep) {
+    if (dlg && !dlg.classList.contains('hidden')) return;   // لا نسحب التركيز من نافذة «قوائمي»
     var idx = keep ? (state.lastFocus[viewKey()] || 0) : 0;
     var el = grid.querySelector('[data-idx="' + idx + '"]') || grid.querySelector('.card');
     if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }
@@ -713,6 +731,13 @@
       return;
     }
     var inSearch = document.activeElement === searchEl;
+    var ae = document.activeElement, inField = ae && ae.tagName === 'INPUT' && ae !== searchEl;
+    if (inField) {   // حقول نافذة القوائم
+      if (k === 'Enter') { e.preventDefault(); if (ae === lName) lUrl.focus(); else addList(); return; }
+      if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); moveFocus(k === 'ArrowUp' ? 'up' : 'down'); return; }
+      if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); back(); }
+      return;
+    }
     var card = document.activeElement && document.activeElement.classList.contains('card') ? document.activeElement : null;
     if (card && (k === 'Enter' || k === ' ')) {
       // ضغطة قصيرة = تشغيل، ضغطة مطوّلة = إضافة/إزالة من المفضلة
@@ -757,6 +782,55 @@
   searchEl.addEventListener('focus', function () { searchEl.parentNode.className += ' focused'; });
   searchEl.addEventListener('blur', function () { searchEl.parentNode.className = searchEl.parentNode.className.replace(/\s*focused/g, ''); });
 
+  // ===================== قوائمي (روابط M3U يضيفها المستخدم) =====================
+  var userLists = loadJSON('userLists', []);
+  var dlg = $('lists-dlg'), lName = $('list-name'), lUrl = $('list-url'), lItems = $('list-items'), lastFocusBeforeDlg = null;
+  function renderLists() {
+    lItems.innerHTML = '';
+    if (!userLists.length) { lItems.innerHTML = '<p class="empty">لم تُضف أي قائمة بعد.</p>'; return; }
+    userLists.forEach(function (l, i) {
+      var row = document.createElement('div'); row.className = 'lrow';
+      var info = document.createElement('div'); info.className = 'linfo';
+      info.innerHTML = '<b></b><small></small>';
+      info.firstChild.textContent = l.name + (l.count ? ' (' + l.count + ' قناة)' : '');
+      info.lastChild.textContent = l.url.length > 60 ? l.url.slice(0, 57) + '...' : l.url;
+      var del = document.createElement('button'); del.className = 'btn danger focusable'; del.textContent = 'حذف';
+      del.addEventListener('click', function () {
+        userLists.splice(i, 1); saveJSON('userLists', userLists); renderLists(); toast('حُذفت القائمة');
+        (dlg.querySelector('.lrow .btn') || lUrl).focus();
+      });
+      row.appendChild(info); row.appendChild(del); lItems.appendChild(row);
+    });
+  }
+  function openLists() {
+    lastFocusBeforeDlg = document.activeElement;
+    renderLists(); dlg.classList.remove('hidden'); lUrl.focus();
+  }
+  function closeLists() {
+    dlg.classList.add('hidden');
+    if (state.tab === 'all') showAll(); else setTab('all');   // عرض القنوات بعد التعديل
+  }
+  function addList() {
+    var url = lUrl.value.trim(), name = lName.value.trim();
+    if (!/^https?:\/\//i.test(url)) { toast('اكتب رابطاً صحيحاً يبدأ بـ http:// أو https://'); lUrl.focus(); return; }
+    for (var i = 0; i < userLists.length; i++) if (userLists[i].url === url) { toast('هذه القائمة مضافة من قبل'); return; }
+    if (!name) name = 'قائمتي ' + (userLists.length + 1);
+    var btn = $('list-add'); btn.disabled = true; btn.textContent = 'جارٍ التحميل...';
+    fetchText(userUrl(url), 45000).then(function (t) {
+      var n = parseM3U(t).length;
+      if (!n) throw new Error('empty');
+      cachePut('user:' + url, t);
+      userLists.push({ name: name, url: url, count: n }); saveJSON('userLists', userLists);
+      lName.value = ''; lUrl.value = ''; renderLists();
+      toast('تمت إضافة «' + name + '»: ' + n + ' قناة ✓');
+    }).catch(function () {
+      toast('تعذّر تحميل القائمة. تأكد من الرابط ومن الاتصال بالإنترنت');
+    }).then(function () { btn.disabled = false; btn.textContent = 'إضافة'; });
+  }
+  $('lists-btn').addEventListener('click', openLists);
+  $('list-add').addEventListener('click', addList);
+  $('list-close').addEventListener('click', closeLists);
+
   // ===================== زر التحديث =====================
   var refreshBtn = $('refresh'), lastEl = $('last-update');
   function showLast() {
@@ -777,7 +851,7 @@
       if (!silent) toast(ok ? 'تم التحديث ✓' : 'تعذّر التحديث، تحقق من الإنترنت');
     };
     // جلب أحدث نسخة من كل القوائم الأساسية، ثم إعادة عرض الشاشة الحالية
-    Promise.all([getPlaylist('@featured'), getPlaylist('index.m3u'), getPlaylist('categories/movies.m3u')].map(function (p) {
+    Promise.all([getPlaylist('@featured'), getPlaylist('index.m3u'), getPlaylist('categories/movies.m3u')].concat(userLists.map(function (l) { return getPlaylist('user:' + l.url); })).map(function (p) {
       return p.then(function () { return true; }, function () { return false; });
     })).then(function (r) {
       var ok = r.indexOf(true) >= 0;

@@ -49,11 +49,15 @@ class MainActivity : AppCompatActivity() {
             settings.textZoom = 100
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
-                    loader.shouldInterceptRequest(r.url)
+                    intercept(r.url)
 
                 @Deprecated("Deprecated in Java")
                 override fun shouldInterceptRequest(v: WebView, url: String): WebResourceResponse? =
-                    loader.shouldInterceptRequest(android.net.Uri.parse(url))
+                    intercept(android.net.Uri.parse(url))
+
+                private fun intercept(u: android.net.Uri): WebResourceResponse? =
+                    if (u.host == "appassets.androidplatform.net" && u.path == "/proxy") proxy(u.getQueryParameter("url"))
+                    else loader.shouldInterceptRequest(u)
 
                 // إن تعطلت عملية WebView لا يُغلق التطبيق؛ نعيد إنشاء الواجهة
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
@@ -107,6 +111,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() { web.onPause(); super.onPause() }
+
+    /**
+     * وكيل داخلي لجلب قوائم M3U التي يضيفها المستخدم: كثير من خوادم IPTV لا تسمح بالجلب من صفحة ويب (CORS)،
+     * فنجلبها هنا من التطبيق نفسه ونعيدها للواجهة. يعمل في خيط الخلفية الذي يستدعي منه WebView هذه الدالة.
+     */
+    private fun proxy(target: String?): WebResourceResponse {
+        val headers = mapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store")
+        fun fail(code: Int, msg: String) =
+            WebResourceResponse("text/plain", "utf-8", code, msg, headers, java.io.ByteArrayInputStream(ByteArray(0)))
+        if (target == null || !(target.startsWith("http://") || target.startsWith("https://"))) return fail(400, "Bad Request")
+        return try {
+            var url = target
+            var conn: java.net.HttpURLConnection? = null
+            for (i in 0 until 6) {   // متابعة التحويلات بما فيها http ↔ https
+                val c = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 20_000; readTimeout = 40_000
+                    setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20")
+                    setRequestProperty("Accept", "*/*")
+                }
+                val code = c.responseCode
+                if (code in 300..399 && c.getHeaderField("Location") != null) {
+                    url = java.net.URL(java.net.URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); continue
+                }
+                conn = c; break
+            }
+            val c = conn ?: return fail(508, "Too many redirects")
+            if (c.responseCode !in 200..299) return fail(c.responseCode, "Upstream error")
+            WebResourceResponse("text/plain", "utf-8", 200, "OK", headers, c.inputStream)
+        } catch (e: Exception) {
+            fail(502, "Bad Gateway")
+        }
+    }
 
     private fun hideSystemBars() {
         @Suppress("DEPRECATION")

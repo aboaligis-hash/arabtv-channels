@@ -57,6 +57,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .refresh.spin svg{-webkit-animation:spin .9s linear infinite;animation:spin .9s linear infinite}
 .last{color:#6f7893;font-size:.75rem;white-space:nowrap;margin-right:.6rem}
 
+/* نافذة قوائمي */
+.dlg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.7);z-index:70;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.dlg-box{background:#141a2c;border-radius:1rem;padding:1.4rem 1.6rem;width:40rem;max-width:94%;max-height:90%;overflow-y:auto;
+  box-shadow:0 1rem 3rem rgba(0,0,0,.6)}
+.dlg-box h2{font-size:1.5rem;margin-bottom:.3rem}
+.dlg-box .hint{color:#8e98b3;font-size:.85rem;margin-bottom:.9rem;line-height:1.6}
+.field{display:block;width:100%;background:#1f2740;border:.15rem solid #2c3654;border-radius:.6rem;color:#eef1f8;font:inherit;font-size:1rem;
+  padding:.6rem .8rem;margin-bottom:.7rem;outline:none}
+.field:focus{border-color:#fff}
+.dlg-actions{display:-webkit-flex;display:flex;margin-bottom:.9rem}
+.btn{padding:.55rem 1.4rem;border-radius:2rem;background:#26304d;color:#eef1f8;font-weight:bold;font-size:.95rem;margin-left:.6rem}
+.btn.primary{background:#ff4a52;color:#fff}
+.btn.danger{background:#3a2030;color:#ff9aa8;-webkit-flex:none;flex:none}
+.btn:focus{box-shadow:0 0 0 .2rem #fff;-webkit-transform:scale(1.05);transform:scale(1.05)}
+.btn[disabled]{opacity:.6}
+.list-items .lrow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#1a2136;border-radius:.6rem;padding:.6rem .8rem;margin-bottom:.5rem}
+.list-items .linfo{-webkit-flex:1;flex:1;min-width:0}
+.list-items .linfo b{display:block;font-size:.95rem}
+.list-items .linfo small{display:block;color:#8e98b3;font-size:.75rem;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-items .empty{color:#6f7893;font-size:.9rem;text-align:center;padding:.4rem}
+
 /* ===== تصنيفات الأفلام ===== */
 .chips{display:-webkit-flex;display:flex;overflow-x:auto;overflow-y:hidden;padding:.2rem 2rem .8rem;-webkit-flex:none;flex:none;white-space:nowrap}
 .chips::-webkit-scrollbar{display:none}
@@ -152,6 +174,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .toolbar{-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:.5rem .8rem}
   .search{width:auto;-webkit-flex:1 1 70%;flex:1 1 70%;max-width:none;min-width:0;margin:.6rem 0 0;-webkit-order:5;order:5}
   .refresh{-webkit-order:6;order:6;margin:.6rem .5rem 0 0}
+  .dlg-box{padding:1rem}
   .last{display:none}
   .chips{padding:.2rem .8rem .7rem}
   .grid{padding:.4rem .5rem 3rem}

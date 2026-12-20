@@ -45,6 +45,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
     <input id="search" class="focusable" type="search" placeholder="بحث..." autocomplete="off">
   </label>
+  <button class="refresh focusable" id="lists-btn" aria-label="قوائمي" title="قوائمي: إضافة رابط M3U">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v2H3V6Zm0 4h12v2H3v-2Zm0 4h8v2H3v-2Zm14 0v-4h2v4h4v2h-4v4h-2v-4h-4v-2h4Z"/></svg>
+  </button>
   <span class="last" id="last-update"></span>
   <button class="refresh focusable" id="refresh" aria-label="تحديث القنوات" title="تحديث القنوات">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
@@ -60,6 +63,21 @@
   <video id="video" playsinline autoplay></video>
   <div class="osd" id="osd"><img id="osd-logo" alt=""><div><div id="osd-name"></div><div id="osd-sub"></div></div></div>
   <div class="player-msg hidden" id="player-msg"></div>
+</div>
+
+<!-- نافذة قوائمي: إضافة روابط M3U -->
+<div id="lists-dlg" class="dlg hidden">
+  <div class="dlg-box">
+    <h2>قوائمي</h2>
+    <p class="hint">ألصق رابط قائمة M3U (مثلاً من مزوّد اشتراكك). ستظهر قنواتها في أعلى «الكل».</p>
+    <input id="list-name" class="field focusable" type="text" placeholder="اسم القائمة (اختياري)" autocomplete="off">
+    <input id="list-url" class="field focusable" type="url" dir="ltr" placeholder="https://example.com/playlist.m3u" autocomplete="off">
+    <div class="dlg-actions">
+      <button id="list-add" class="btn primary focusable">إضافة</button>
+      <button id="list-close" class="btn focusable">إغلاق</button>
+    </div>
+    <div id="list-items" class="list-items"></div>
+  </div>
 </div>
 
 <div id="toast" class="toast hidden"></div>
