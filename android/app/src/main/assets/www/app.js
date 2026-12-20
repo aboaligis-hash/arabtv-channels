@@ -445,32 +445,70 @@
     });
   }
   // الطريقة الأساسية (في تطبيق أندرويد): واجهة البحث الداخلية ليوتيوب نفسه (مثل تطبيق NewPipe)، بلا مفتاح
-  function searchYouTubeInner(q) {
+  function ytInner(q, params) {
     var body = JSON.stringify({
       context: { client: { clientName: 'WEB', clientVersion: '2.20241120.01.00', hl: 'ar', gl: 'EG' } },
-      query: q, params: 'EgIQAQ%3D%3D'   // فيديوهات فقط
+      query: q, params: params
     });
     var url = 'https://www.youtube.com/youtubei/v1/search?prettyPrint=false';
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { ctrl && ctrl.abort(); }, 12000);
     return fetch('/proxy?url=' + encodeURIComponent(url) + '&post=' + encodeURIComponent(body), { signal: ctrl && ctrl.signal })
-      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) {
-        var out = [], seen = {};
-        var runs = function (o) { return o && o.runs ? o.runs.map(function (r) { return r.text; }).join('') : (o && o.simpleText) || ''; };
-        (function walk(o) {
-          if (!o || typeof o !== 'object') return;
-          if (o.videoRenderer && o.videoRenderer.videoId && !seen[o.videoRenderer.videoId]) {
-            var v = o.videoRenderer; seen[v.videoId] = 1;
-            out.push(vItem('YouTube', runs(v.title), 'https://www.youtube.com/watch?v=' + v.videoId,
-                           'https://i.ytimg.com/vi/' + v.videoId + '/mqdefault.jpg', runs(v.lengthText) || 'مباشر', runs(v.ownerText)));
-            return;
-          }
-          for (var k in o) if (o.hasOwnProperty(k)) walk(o[k]);
-        })(d);
-        if (!out.length) throw new Error('empty');
-        return out;
-      });
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  var ytRuns = function (o) { return o && o.runs ? o.runs.map(function (r) { return r.text; }).join('') : (o && (o.simpleText || o.content)) || ''; };
+  /** يستخرج الفيديوهات وقوائم التشغيل من استجابة يوتيوب (الصيغة القديمة renderer والجديدة lockupViewModel) */
+  function ytParse(d) {
+    var vids = [], lists = [], seen = {};
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      var v = o.videoRenderer;
+      if (v && v.videoId) {
+        if (!seen[v.videoId]) { seen[v.videoId] = 1;
+          vids.push(vItem('YouTube', ytRuns(v.title), 'https://www.youtube.com/watch?v=' + v.videoId,
+                          'https://i.ytimg.com/vi/' + v.videoId + '/mqdefault.jpg', ytRuns(v.lengthText) || 'مباشر', ytRuns(v.ownerText))); }
+        return;
+      }
+      var p = o.playlistRenderer;
+      if (p && p.playlistId) {
+        if (!seen[p.playlistId]) { seen[p.playlistId] = 1;
+          var th = (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].thumbnails || [])[0];
+          var first = p.navigationEndpoint && p.navigationEndpoint.watchEndpoint && p.navigationEndpoint.watchEndpoint.videoId;
+          lists.push(ytListItem(ytRuns(p.title), p.playlistId, th ? th.url : first ? 'https://i.ytimg.com/vi/' + first + '/mqdefault.jpg' : '',
+                                p.videoCount || ytRuns(p.videoCountText), ytRuns(p.shortBylineText))); }
+        return;
+      }
+      var lk = o.lockupViewModel;
+      if (lk && lk.contentId && /PLAYLIST/i.test(lk.contentType || '')) {
+        if (!seen[lk.contentId]) { seen[lk.contentId] = 1;
+          var md = lk.metadata && lk.metadata.lockupMetadataViewModel || {};
+          var title = md.title && (md.title.content || ytRuns(md.title)) || '';
+          var img = '', count = '';
+          JSON.stringify(lk.contentImage || {}).replace(/"url":"(https:[^"]+)"/, function (_, u) { img = img || u; });
+          JSON.stringify(lk.contentImage || {}).replace(/"text":"([^"]*\d[^"]*)"/, function (_, t) { count = count || t; });
+          var by = ''; JSON.stringify(md.metadata || {}).replace(/"content":"([^"]+)"/, function (_, t) { by = by || t; });
+          lists.push(ytListItem(title, lk.contentId, img, count, by)); }
+        return;
+      }
+      for (var k in o) if (o.hasOwnProperty(k)) walk(o[k]);
+    })(d);
+    return { vids: vids, lists: lists };
+  }
+  function ytListItem(title, id, thumb, count, by) {
+    var it = vItem('YouTube', title, 'https://www.youtube.com/playlist?list=' + id, thumb, '', by);
+    it.badge = 'قائمة تشغيل';
+    it.sub = ['▶ ' + (count ? String(count).replace(/\s*videos?/i, '') + ' فيديو' : 'كل الحلقات'), by].filter(Boolean).join(' • ');
+    return it;
+  }
+  function searchYouTubeInner(q) {
+    var pv = ytInner(q, 'EgIQAQ%3D%3D').then(ytParse);                          // فيديوهات
+    var pl = ytInner(q, 'EgIQAw%3D%3D').then(ytParse).catch(function () { return { vids: [], lists: [] }; });   // قوائم تشغيل
+    return Promise.all([pv, pl]).then(function (r) {
+      // قوائم التشغيل (مسلسلات كاملة) أولاً ثم الفيديوهات
+      var out = r[1].lists.slice(0, 6).concat(r[0].vids);
+      if (!out.length) throw new Error('empty');
+      return out;
+    });
   }
   function searchYouTube(q) {
     if (isNative) return searchYouTubeInner(q).catch(function () { return searchYouTubeMirrors(q); });
@@ -800,10 +838,69 @@
     setTimeout(function () { if (viewKey() === token) retry(); }, 10000);
   }
 
+  // ===================== تسلسل الحلقات =====================
+  var ORD = { 'الاولي': 1, 'الاولى': 1, 'الثانيه': 2, 'الثالثه': 3, 'الرابعه': 4, 'الخامسه': 5, 'السادسه': 6, 'السابعه': 7, 'الثامنه': 8, 'التاسعه': 9, 'العاشره': 10 };
+  function toLatinDigits(t) { return String(t).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }); }
+  /** رقم الحلقة من العنوان: «الحلقة 5» «حلقة ٥» «ح5» «Episode 5» «EP05» «الحلقة الأولى» */
+  function episodeNo(title) {
+    var t = toLatinDigits(title || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    var m = t.match(/(?:الحلقه|حلقه|episode|ep\.?|ح)\s*[:\-#]?\s*(\d{1,4})/i);
+    if (m) return +m[1];
+    m = t.match(/(?:الحلقه|حلقه)\s+(ال\S+)/);
+    if (m && ORD[m[1]]) return ORD[m[1]];
+    return null;
+  }
+  /** اسم المسلسل تقريباً: العنوان بلا رقم الحلقة والكلمات العامة */
+  function seriesKey(title) {
+    var t = toLatinDigits(title || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+    t = t.replace(/(?:الحلقه|حلقه|episode|ep\.?)\s*[:\-#]?\s*\S*/gi, ' ').replace(/\d+/g, ' ')
+         .replace(/مسلسل|كامله?|hd|full|الجزء|جزء|[|()\[\]\-_:،,.!"'«»]/gi, ' ');
+    return t.split(/\s+/).filter(function (w) { return w.length > 1; });
+  }
+  function sameSeries(a, b) {
+    var A = seriesKey(a), B = seriesKey(b); if (!A.length || !B.length) return false;
+    var hit = A.filter(function (w) { return B.indexOf(w) >= 0; }).length;
+    return hit / Math.min(A.length, B.length) >= 0.6;
+  }
+  function episodeQueue(items, idx) {
+    var it = items[idx], n = episodeNo(it.title);
+    if (n === null || it.src !== 'YouTube') return null;
+    var byNo = {};
+    items.forEach(function (x) {
+      if (x.src !== 'YouTube' || x.badge === 'قائمة تشغيل') return;
+      var k = episodeNo(x.title);
+      if (k !== null && !byNo[k] && sameSeries(x.title, it.title)) byNo[k] = x;
+    });
+    byNo[n] = it;
+    var nums = Object.keys(byNo).map(Number).filter(function (k) { return k >= n; }).sort(function (a, b) { return a - b; });
+    return nums.length > 1 ? nums.map(function (k) { return byNo[k].ch; }) : null;
+  }
+
   function open(idx) {
     var it = state.items[idx]; if (!it) return;
     state.lastFocus[viewKey()] = idx;
     if (it.kind === 'country') return showCountry(it.code, it.title);
+    if (state.tab === 'search') {
+      var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
+      if (n !== null) {
+        // نبحث عن الحلقات التالية لملء الناقص، ثم نشغّل بالترتيب (بحد أقصى 7 ثوانٍ انتظار)
+        toast('جارٍ تجهيز الحلقات بالترتيب...');
+        var name = seriesKey(it.title).join(' '), items = state.items.slice();
+        var extra = [n + 1, n + 3, n + 6].map(function (k) {
+          return searchYouTube(name + ' الحلقة ' + k).catch(function () { return []; });
+        });
+        var started = false, go = function (more) {
+          if (started) return; started = true;
+          var q = episodeQueue(items.concat(more || []), idx);
+          if (q) { toast('تشغيل الحلقات بالترتيب: ' + q.length + ' حلقة (من الحلقة ' + n + ')'); play(q, 0); }
+          else play(state.items.map(function (x) { return x.ch; }), idx);
+        };
+        setTimeout(function () { go([]); }, 7000);
+        Promise.all(extra).then(function (r) { go([].concat.apply([], r)); });
+        return;
+      }
+      if (it.badge === 'قائمة تشغيل') toast('تشغيل كل حلقات القائمة بالترتيب');
+    }
     var list = state.items.map(function (x) { return x.ch; });
     play(list, idx);
   }
@@ -825,7 +922,9 @@
     if (dm) return 'https://www.dailymotion.com/embed/video/' + dm[1] + '?autoplay=1';
     if (/\/videos\/embed\/|archive\.org\/embed\//i.test(url)) return url + (url.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1';
     var m = url.match(/[?&]v=([\w-]{6,})/) || url.match(/youtu\.be\/([\w-]{6,})/);
-    if (m) return 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0&playsinline=1';
+    var pl = url.match(/[?&]list=([\w-]+)/);
+    if (pl && !m) return 'https://www.youtube.com/embed/videoseries?list=' + pl[1] + '&autoplay=1&playsinline=1&cc_load_policy=0';
+    if (m) return 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&rel=0&playsinline=1&cc_load_policy=0&iv_load_policy=3';
     var ch = url.match(/\/channel\/(UC[\w-]+)/);
     if (ch) return 'https://www.youtube.com/embed/live_stream?channel=' + ch[1] + '&autoplay=1&playsinline=1';
     return url;

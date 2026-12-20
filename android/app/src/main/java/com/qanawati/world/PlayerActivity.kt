@@ -371,6 +371,10 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
         }
+        // إشعار انتهاء الفيديو من صفحة المشغل → الحلقة التالية
+        w.addJavascriptInterface(object {
+            @android.webkit.JavascriptInterface fun ended() { runOnUiThread { onEmbedEnded() } }
+        }, "Host")
         // نضيفه فوق مشغل الفيديو وتحت شريط المعلومات
         (playerView.parent as android.widget.FrameLayout).addView(w, 1,
             android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
@@ -388,6 +392,21 @@ class PlayerActivity : AppCompatActivity() {
         if (Youtube.isPage(url)) w.loadUrl(url)   // الصفحة الرسمية نفسها كما يفتحها المتصفح
         else w.loadDataWithBaseURL(Youtube.ORIGIN + "/", Youtube.embedPage(url), "text/html", "utf-8", null)
         ui.postDelayed({ loading.visibility = View.GONE }, 6_000)
+    }
+
+    /** انتهى فيديو يوتيوب: ننتقل للعنصر التالي (الحلقة التالية) دون الرجوع لأول القائمة */
+    private fun onEmbedEnded() {
+        val ch = channels.getOrNull(index) ?: return
+        if ("list=" in ch.url && "v=" !in ch.url) return   // قائمة التشغيل يتابعها يوتيوب بنفسه
+        if (index + 1 < channels.size) {
+            message.visibility = View.GONE
+            index++
+            android.widget.Toast.makeText(this, "الحلقة التالية: ${channels[index].name}", android.widget.Toast.LENGTH_LONG).show()
+            startChannel()
+        } else {
+            message.text = "انتهت الحلقات المتاحة\nاضغط رجوع للعودة"
+            message.visibility = View.VISIBLE
+        }
     }
 
     private fun hideYoutube() {

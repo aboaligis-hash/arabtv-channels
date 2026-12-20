@@ -53,9 +53,13 @@ object Youtube {
         val id = u.getQueryParameter("v")
             ?: Regex("""youtu\.be/([\w-]{6,})""").find(url)?.groupValues?.get(1)
             ?: Regex("""/(?:live|embed|shorts)/([\w-]{6,})""").find(url)?.groupValues?.get(1)?.takeIf { it != "live_stream" }
-        if (id != null) return "https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&controls=0&enablejsapi=1&origin=$ORIGIN"
+        // قائمة تشغيل (مسلسل كامل): يوتيوب يشغّل الحلقات تباعاً بنفسه
+        val list = u.getQueryParameter("list")
+        if (id == null && list != null && u.getQueryParameter("v") == null)
+            return "https://www.youtube.com/embed/videoseries?list=$list&autoplay=1&playsinline=1&rel=0&controls=0&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=$ORIGIN"
+        if (id != null) return "https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&controls=0&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=$ORIGIN"
         val channel = Regex("""/channel/(UC[\w-]+)""").find(url)?.groupValues?.get(1)
-        if (channel != null) return "https://www.youtube.com/embed/live_stream?channel=$channel&autoplay=1&playsinline=1&controls=0&enablejsapi=1&origin=$ORIGIN"
+        if (channel != null) return "https://www.youtube.com/embed/live_stream?channel=$channel&autoplay=1&playsinline=1&controls=0&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=$ORIGIN"
         return url
     }
 
@@ -63,5 +67,22 @@ object Youtube {
     fun embedPage(url: String): String = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0}</style>
 </head><body><iframe id="f" src="${embedUrl(url)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></body></html>"""
+referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<script>
+// إيقاف الترجمة النصية التلقائية في يوتيوب: نرسل الأمر عدة مرات لأن وحدة الترجمة تُحمَّل بعد بدء التشغيل
+(function(){var f=document.getElementById('f'),n=0;
+function cmd(fn,args){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:args||[]}),'*');}catch(e){}}
+// إبلاغ التطبيق عند انتهاء الفيديو لينتقل للحلقة التالية
+var done=false;
+window.addEventListener('message',function(e){var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(x){return;}
+  if(!d)return;var st=d.event==='onStateChange'?d.info:(d.event==='infoDelivery'&&d.info?d.info.playerState:null);
+  if(st===0&&!done){done=true;try{Host.ended();}catch(x){}}
+  if(st===1)done=false;});
+var t=setInterval(function(){
+  try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');}catch(e){}
+  cmd('unloadModule',['captions']);cmd('unloadModule',['cc']);cmd('setOption',['captions','track',{}]);
+  if(++n>40)clearInterval(t);},1500);
+// نبقي الاستماع للأحداث فعّالاً
+setInterval(function(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');}catch(e){}},10000);})();
+</script></body></html>"""
 }
