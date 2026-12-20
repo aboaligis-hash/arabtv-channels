@@ -496,7 +496,7 @@
     return {
       kind: 'channel', ch: c, title: c.name, logo: logoFor(c),
       sub: c.featured ? (c.group || 'مختارة') : groupAr(c.group),
-      badge: failed[c.url] && Date.now() - failed[c.url] < 432e5 ? 'غير متاحة مؤقتاً' : ''
+      badge: isPlaceholder(c.url) ? 'اشتراك' : (failed[c.url] && Date.now() - failed[c.url] < 432e5 ? 'غير متاحة مؤقتاً' : '')
     };
   }
 
@@ -532,7 +532,17 @@
     if (ch) return 'https://www.youtube.com/embed/live_stream?channel=' + ch[1] + '&autoplay=1&playsinline=1';
     return url;
   }
+  // قنوات مدرجة بالاسم فقط (اشتراك مدفوع بلا بث مجاني)، رابطها يبدأ بـ unavailable:
+  function isPlaceholder(url) { return /^unavailable:/i.test(url || ''); }
   function play(list, idx) {
+    if (isPlaceholder(list[idx] && list[idx].url)) {
+      toast('«' + list[idx].name + '» قناة اشتراك مدفوعة، ولا يتوفر لها بث مجاني حالياً');
+      return;
+    }
+    // لا نرسل هذه القنوات للمشغل حتى لا يتوقف التنقل عندها
+    var target = list[idx];
+    list = list.filter(function (c) { return !isPlaceholder(c.url); });
+    idx = list.indexOf(target);
     lastPlayed = list;
     if (isNative) {
       // مشغل أندرويد الأصلي (ExoPlayer): أسرع وأقوى، ويدعم روابط http وكل الصيغ

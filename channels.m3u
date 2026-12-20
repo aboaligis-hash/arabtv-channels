@@ -225,3 +225,34 @@ https://jmp2.uk/plu-5e8df4bc16e34700077e77d3.m3u8
 #INCLUDE:https://iptv-org.github.io/iptv/categories/travel.m3u|قنوات عالمية
 #INCLUDE:https://iptv-org.github.io/iptv/categories/lifestyle.m3u|قنوات عالمية
 #INCLUDE:https://iptv-org.github.io/iptv/categories/culture.m3u|قنوات عالمية
+
+# نوفا اليونانية: قنوات اشتراك مدفوعة لا يتوفر لها بث مجاني. الرابط "unavailable:" يُظهر رسالة توضيحية في التطبيق.
+# إن كان لديك اشتراك برابط M3U، ضع رابطك مكان "unavailable:..." في السطر تحت اسم القناة.
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports Prime
+unavailable:novasports-prime
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 1
+unavailable:novasports-1
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 2
+unavailable:novasports-2
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 3
+unavailable:novasports-3
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 4
+unavailable:novasports-4
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 5
+unavailable:novasports-5
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports 6
+unavailable:novasports-6
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports Start
+unavailable:novasports-start
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novasports News
+unavailable:novasports-news
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novacinema 1
+unavailable:novacinema-1
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novacinema 2
+unavailable:novacinema-2
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novacinema 3
+unavailable:novacinema-3
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novacinema 4
+unavailable:novacinema-4
+#EXTINF:-1 group-title="نوفا اليونانية (اشتراك)",Novalife
+unavailable:novalife
