@@ -117,6 +117,7 @@ class PlayerActivity : AppCompatActivity() {
             setBottomPaddingFraction(0.06f)
         }
         ui.postDelayed(saveRunnable, 10_000)
+        setupBar()
 
         startChannel()
     }
@@ -374,6 +375,7 @@ class PlayerActivity : AppCompatActivity() {
         // إشعار انتهاء الفيديو من صفحة المشغل → الحلقة التالية
         w.addJavascriptInterface(object {
             @android.webkit.JavascriptInterface fun ended() { runOnUiThread { onEmbedEnded() } }
+            @android.webkit.JavascriptInterface fun progress(cur: Double, dur: Double, state: Int) { runOnUiThread { onEmbedProgress(cur, dur, state) } }
         }, "Host")
         // نضيفه فوق مشغل الفيديو وتحت شريط المعلومات
         (playerView.parent as android.widget.FrameLayout).addView(w, 1,
@@ -389,6 +391,8 @@ class PlayerActivity : AppCompatActivity() {
         val w = ytView()
         w.visibility = View.VISIBLE
         ytPlaying = true
+        ytCur = 0.0; ytDur = 0.0; seekingUntil = 0L
+        if (::ytBar.isInitialized) { ytSeekRow.visibility = View.GONE; ytPlayBtn.text = "⏸"; showBar() }
         if (Youtube.isPage(url)) w.loadUrl(url)   // الصفحة الرسمية نفسها كما يفتحها المتصفح
         else w.loadDataWithBaseURL(Youtube.ORIGIN + "/", Youtube.embedPage(url), "text/html", "utf-8", null)
         ui.postDelayed({ loading.visibility = View.GONE }, 6_000)
@@ -410,16 +414,95 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun hideYoutube() {
+        if (::ytBar.isInitialized) { ui.removeCallbacks(hideBar); ytBar.visibility = View.GONE }
         yt?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
         playerView.visibility = View.VISIBLE
     }
 
     /** إيقاف/تشغيل فيديو يوتيوب عبر واجهة IFrame الرسمية */
+    private fun ytCmd(func: String, args: String = "[]") {
+        yt?.evaluateJavascript("(function(){var f=document.getElementById('f');if(f)f.contentWindow.postMessage(JSON.stringify({event:'command',func:'$func',args:$args}),'*');})()", null)
+    }
+
     private fun ytToggle() {
         val cmd = if (ytPlaying) "pauseVideo" else "playVideo"
         ytPlaying = !ytPlaying
-        yt?.evaluateJavascript("document.getElementById('f').contentWindow.postMessage('{\"event\":\"command\",\"func\":\"$cmd\",\"args\":[]}','*')", null)
-        showOsd()
+        ytCmd(cmd)
+        ytPlayBtn.text = if (ytPlaying) "⏸" else "▶"
+        showOsd(); showBar()
+    }
+
+    // ===== شريط التقدم والتحكم (يوتيوب والحلقات) =====
+    private lateinit var ytBar: View
+    private lateinit var ytSeekRow: View
+    private lateinit var ytSeek: android.widget.SeekBar
+    private lateinit var ytTime: TextView
+    private lateinit var ytDurText: TextView
+    private lateinit var ytPlayBtn: TextView
+    private var ytCur = 0.0
+    private var ytDur = 0.0
+    private var seekingUntil = 0L        // لا نحدّث الشريط من الصفحة مباشرة بعد التقديم اليدوي
+    private val hideBar = Runnable { ytBar.visibility = View.GONE }
+
+    private fun setupBar() {
+        ytBar = findViewById(R.id.ytBar); ytSeekRow = findViewById(R.id.ytSeekRow)
+        ytSeek = findViewById(R.id.ytSeek); ytTime = findViewById(R.id.ytTime); ytDurText = findViewById(R.id.ytDur)
+        ytPlayBtn = findViewById(R.id.ytPlay)
+        findViewById<View>(R.id.ytPrev).setOnClickListener { episodeStep(-1) }
+        findViewById<View>(R.id.ytNext).setOnClickListener { episodeStep(1) }
+        findViewById<View>(R.id.ytBack).setOnClickListener { ytSeekBy(-10.0) }
+        findViewById<View>(R.id.ytFwd).setOnClickListener { ytSeekBy(10.0) }
+        ytPlayBtn.setOnClickListener { ytToggle() }
+        ytSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: android.widget.SeekBar, v: Int, fromUser: Boolean) {
+                if (fromUser) { ytTime.text = fmt(v * 1000L); showBar() }
+            }
+            override fun onStartTrackingTouch(s: android.widget.SeekBar) { seekingUntil = Long.MAX_VALUE }
+            override fun onStopTrackingTouch(s: android.widget.SeekBar) { ytSeekTo(s.progress.toDouble()) }
+        })
+    }
+
+    private fun showBar() {
+        if (yt?.visibility != View.VISIBLE) return
+        ytBar.visibility = View.VISIBLE
+        ui.removeCallbacks(hideBar)
+        ui.postDelayed(hideBar, 5_000)
+    }
+
+    private fun onEmbedProgress(cur: Double, dur: Double, state: Int) {
+        if (yt?.visibility != View.VISIBLE) return
+        if (state == 1) ytPlaying = true else if (state == 2) ytPlaying = false
+        ytPlayBtn.text = if (ytPlaying) "⏸" else "▶"
+        if (dur > 0) ytDur = dur
+        if (System.currentTimeMillis() < seekingUntil) return
+        ytCur = cur
+        // البث المباشر بلا مدة: نخفي شريط التقدم ونبقي أزرار السابقة/التالية
+        ytSeekRow.visibility = if (ytDur > 0) View.VISIBLE else View.GONE
+        if (ytDur > 0) {
+            ytSeek.max = ytDur.toInt(); ytSeek.progress = ytCur.toInt()
+            ytTime.text = fmt((ytCur * 1000).toLong()); ytDurText.text = fmt((ytDur * 1000).toLong())
+        }
+    }
+
+    private fun ytSeekTo(sec: Double) {
+        val t = if (ytDur > 0) sec.coerceIn(0.0, ytDur - 1) else sec.coerceAtLeast(0.0)
+        ytCur = t
+        seekingUntil = System.currentTimeMillis() + 1_500
+        ytCmd("seekTo", "[$t,true]")
+        if (ytDur > 0) { ytSeek.progress = t.toInt(); ytTime.text = fmt((t * 1000).toLong()) }
+        showBar()
+    }
+
+    private fun ytSeekBy(delta: Double) = ytSeekTo(ytCur + delta)
+
+    /** الحلقة السابقة/التالية دون الدوران من آخر القائمة لأولها */
+    private fun episodeStep(d: Int) {
+        val n = index + d
+        if (n < 0 || n >= channels.size) {
+            android.widget.Toast.makeText(this, if (d < 0) "لا توجد حلقة سابقة" else "لا توجد حلقة تالية", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        zap(d)
     }
 
     private fun retryNow() {
@@ -499,6 +582,20 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (yt?.visibility == View.VISIBLE) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> { episodeStep(-1); return true }
+                KeyEvent.KEYCODE_DPAD_DOWN -> { episodeStep(1); return true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> { ytSeekBy(-10.0); return true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { ytSeekBy(10.0); return true }
+                KeyEvent.KEYCODE_MEDIA_REWIND -> { ytSeekBy(-30.0); return true }
+                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { ytSeekBy(30.0); return true }
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { episodeStep(-1); return true }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> { episodeStep(1); return true }
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY -> { ytToggle(); return true }
+                KeyEvent.KEYCODE_INFO -> { showOsd(); showBar(); return true }
+            }
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { zap(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { zap(1); return true }

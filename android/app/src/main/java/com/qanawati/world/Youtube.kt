@@ -73,9 +73,15 @@ referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 (function(){var f=document.getElementById('f'),n=0;
 function cmd(fn,args){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:args||[]}),'*');}catch(e){}}
 // إبلاغ التطبيق عند انتهاء الفيديو لينتقل للحلقة التالية
-var done=false;
+var done=false,cur=0,dur=0,ps=-1;
+// إرسال الوقت الحالي والمدة وحالة التشغيل للتطبيق كل نصف ثانية (لشريط التقدم)
+setInterval(function(){try{Host.progress(cur,dur,ps);}catch(x){}},500);
 window.addEventListener('message',function(e){var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(x){return;}
   if(!d)return;var st=d.event==='onStateChange'?d.info:(d.event==='infoDelivery'&&d.info?d.info.playerState:null);
+  if((d.event==='infoDelivery'||d.event==='initialDelivery')&&d.info){var i=d.info;
+    if(typeof i.currentTime==='number')cur=i.currentTime; if(typeof i.duration==='number'&&i.duration>0)dur=i.duration;
+    if(typeof i.playerState==='number')ps=i.playerState;}
+  if(typeof st==='number')ps=st;
   if(st===0&&!done){done=true;try{Host.ended();}catch(x){}}
   if(st===1)done=false;});
 var t=setInterval(function(){

@@ -28,6 +28,37 @@
             android:textColor="#AAB3CC" android:textSize="14sp" />
     </LinearLayout>
 
+
+    <!-- شريط التحكم لفيديوهات يوتيوب والحلقات: التقدم + السابقة/التالية -->
+    <LinearLayout
+        android:id="@+id/ytBar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom" android:orientation="vertical" android:layoutDirection="ltr"
+        android:background="@drawable/bar_bg" android:paddingStart="28dp" android:paddingEnd="28dp"
+        android:paddingTop="36dp" android:paddingBottom="14dp" android:visibility="gone">
+        <LinearLayout android:id="@+id/ytSeekRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/ytTime" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="64dp" android:textColor="#FFFFFF" android:textSize="16sp" android:text="0:00" />
+            <SeekBar android:id="@+id/ytSeek" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:focusable="false" android:progressTint="@color/accent" android:thumbTint="#FFFFFF"
+                android:progressBackgroundTint="#66FFFFFF" android:paddingTop="10dp" android:paddingBottom="10dp" />
+            <TextView android:id="@+id/ytDur" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="64dp" android:gravity="end" android:textColor="#AAB3CC" android:textSize="16sp" android:text="0:00" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center" android:layout_marginTop="6dp">
+            <TextView android:id="@+id/ytPrev" style="@style/BarBtn" android:text="⏮  الحلقة السابقة" />
+            <TextView android:id="@+id/ytBack" style="@style/BarBtn" android:text="⏪ 10" />
+            <TextView android:id="@+id/ytPlay" style="@style/BarBtn" android:text="⏸" android:minWidth="64dp" />
+            <TextView android:id="@+id/ytFwd" style="@style/BarBtn" android:text="10 ⏩" />
+            <TextView android:id="@+id/ytNext" style="@style/BarBtn" android:text="الحلقة التالية  ⏭" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+            android:layout_marginTop="6dp" android:textColor="#8E98B3" android:textSize="13sp"
+            android:text="◄ ► تقديم وترجيع 10 ثوانٍ   •   ▲ ▼ الحلقة السابقة / التالية   •   OK إيقاف / تشغيل" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/message"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
