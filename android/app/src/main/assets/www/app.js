@@ -385,7 +385,7 @@
   var WEST_CC = ['us','uk','gb','ca','au','ie','nz','de','fr','it','es','pt','nl','be','se','no','dk','fi','pl','cz','sk',
                  'at','ch','gr','hu','ro','bg','hr','rs','si','ee','lv','lt','is','lu','mt','cy'];
   // قنوات اشتراك مدفوعة: تظهر بعلامة «مدفوعة» وقد لا تعمل
-  var PAID = /\b(bein|osn|star movies|fox movies|hbo|showtime|cinemax|sky cinema|starz|epix)\b|canal\+|paramount\+/i;
+  var PAID = /\b(bein|osn|star movies|fox movies|hbo|showtime|cinemax|sky cinema|starz|epix)\b|canal\+|paramount\+|cin[eé]\+/i;
   var GENRES = [
     ['all', 'كل الأفلام', null],
     ['arabic', 'عربية ومترجمة', null],
@@ -476,9 +476,25 @@
       .catch(function () { offline(showMovies); });
   }
 
+  // ===================== شعارات مخصصة =====================
+  // شعارات مضمّنة في التطبيق + ملف logos/logos.json في مستودعك (لإضافة شعارات جديدة دون تحديث التطبيق)
+  var LOGOS = { cinefrisson: 'logos/cine-plus-frisson.png' };
+  var remoteLogos = loadJSON('remoteLogos', {});
+  fetch(OWN_REPO + 'logos/logos.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return;
+    var m = {};
+    for (var k in j) if (k !== '_') m[norm(k)] = /^https?:/.test(j[k]) ? j[k] : OWN_REPO + 'logos/' + j[k];
+    remoteLogos = m; saveJSON('remoteLogos', m);
+  }).catch(function () {});
+  function nameKey(name) { return norm(String(name || '').replace(/\s*\((\d{3,4}p|sd|hd|fhd|4k)\)\s*/gi, ' ')); }
+  function logoFor(c) {
+    var k = nameKey(c.name);
+    return LOGOS[k] || remoteLogos[k] || c.logo;
+  }
+
   function toChannelItem(c) {
     return {
-      kind: 'channel', ch: c, title: c.name, logo: c.logo,
+      kind: 'channel', ch: c, title: c.name, logo: logoFor(c),
       sub: c.featured ? (c.group || 'مختارة') : groupAr(c.group),
       badge: failed[c.url] && Date.now() - failed[c.url] < 432e5 ? 'غير متاحة مؤقتاً' : ''
     };
