@@ -72,9 +72,9 @@ https://jmp2.uk/plu-6728c8b45534bb0008b31f35.m3u8
 #EXTINF:-1 tvg-id="JudgeJudy.se@SE" tvg-logo="https://images.pluto.tv/channels/6380c36389eccc000858c50f/colorLogoPNG.png" group-title="Series",Judge Judy (Sweden)
 https://jmp2.uk/plu-6380c4ab81c8d2000790fbf3.m3u8
 #EXTINF:-1 tvg-id="Kanal5.se@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/d3/Kanal_5_%26_TV5_Logo_2024.svg" group-title="Entertainment",Kanal 5 (Sweden) (720p)
-http://edge01.cdn.omxx.net/live/se/se/unit/kanal_5/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/kanal_5/index.m3u8
 #EXTINF:-1 tvg-id="Kanal9.se@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/df/Kanal_9_Logo_2024.svg" group-title="Entertainment",Kanal 9 (1080p)
-http://edge01.cdn.omxx.net/live/se/se/unit/kanal_9/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/kanal_9/index.m3u8
 #EXTINF:-1 tvg-id="KeyPeele.se@SE" tvg-logo="https://images.pluto.tv/channels/65cba715dc10a40008034917/colorLogoPNG.png" group-title="Comedy",Key & Peele
 https://jmp2.uk/plu-65cba798d77d450008d056e5.m3u8
 #EXTINF:-1 tvg-id="Klovn.se@SE" tvg-logo="https://images.pluto.tv/channels/65a63ff00d9ab400080b101c/colorLogoPNG.png" group-title="Comedy",Klovn
@@ -105,8 +105,6 @@ https://jmp2.uk/plu-61c08d7c73bdb800070eef0a.m3u8
 http://edge02.cdn.omxx.net/live/se/se/nat_geo/nat_geo/index.m3u8
 #EXTINF:-1 tvg-id="Nickelodeon.se@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Nickelodeon_2009_logo.svg/960px-Nickelodeon_2009_logo.svg.png" group-title="Kids",Nickelodeon (Sweden) (540p)
 http://edge02.cdn.omxx.net/live/se/se/nickelodeon/nickelodeon/index.m3u8
-#EXTINF:-1 tvg-id="NicktoonsScandinavia.nl@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/d8/Nicktoons_UK_Logo_2014.png" group-title="Kids",Nicktoons Scandinavia (1080p)
-http://edge02.cdn.omxx.net/live/se/se/nickelodeon/nicktoons/index.m3u8
 #EXTINF:-1 tvg-id="NonStopKungFu.se@SE" tvg-logo="https://images.pluto.tv/channels/6728d2be529ac9000830dc15/colorLogoPNG_1732110461260.png" group-title="Movies",NonStop Kung Fu
 https://jmp2.uk/plu-6728d33f030a2c0008edf4be.m3u8
 #EXTINF:-1 tvg-id="NRK1.no@SD" tvg-logo="https://i.imgur.com/9tj8ds7.png" group-title="General",NRK1 (720p)
@@ -196,11 +194,11 @@ https://jmp2.uk/plu-61c1921610d254000727eebd.m3u8
 #EXTINF:-1 tvg-id="SvenskaTruckers.se@SE" tvg-logo="https://images.pluto.tv/channels/61f128f68a1dfc00086470af/colorLogoPNG.png" group-title="Entertainment",Svenska Truckers
 https://jmp2.uk/plu-61f128f68a1dfc00086470af.m3u8
 #EXTINF:-1 tvg-id="SVT1.se@SD" tvg-logo="https://i.imgur.com/j6KusQX.png" group-title="Undefined",SVT1 (720p)
-http://edge01.cdn.omxx.net/live/se/se/unit/svt_1/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/svt_1/index.m3u8
 #EXTINF:-1 tvg-id="SVT1.se@HD" tvg-logo="https://i.imgur.com/j6KusQX.png" group-title="Undefined",SVT1 HD (1080p) [Geo-blocked]
 https://svt-live-channel.akamaized.net/l4/se/svt1/master-fmp4.m3u8?defaultSubLang=1&format=hls
 #EXTINF:-1 tvg-id="SVT2.se@SD" tvg-logo="https://i.imgur.com/pGWvCxp.png" group-title="Undefined",SVT2 (720p)
-http://edge01.cdn.omxx.net/live/se/se/unit/svt_2/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/svt_2/index.m3u8
 #EXTINF:-1 tvg-id="SVT2.se@HD" tvg-logo="https://i.imgur.com/pGWvCxp.png" group-title="Undefined",SVT2 HD (1080p) [Geo-blocked]
 https://svt-live-channel.akamaized.net/l6/se/svt2/master-fmp4.m3u8?defaultSubLang=1&format=hls
 #EXTINF:-1 tvg-id="SVTBarnSVT24.se@SD" tvg-logo="https://i.imgur.com/uMEwuTH.png" group-title="Undefined",SVT Barn/SVT24 (1080p) [Geo-blocked]
@@ -226,19 +224,19 @@ http://edge02.cdn.omxx.net/live/se/se/unit/tv4_film/index.m3u8
 #EXTINF:-1 tvg-id="TV4Guld.se@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/c/c1/TV4_Guld_Logo_2023.svg" group-title="Classic",TV4 Guld (720p)
 http://edge02.cdn.omxx.net/live/se/se/unit/tv4_guld/index.m3u8
 #EXTINF:-1 tvg-id="TV4Hits.se@SD" tvg-logo="https://i.imgur.com/EPYOSwZ.png" group-title="Undefined",TV4 Hits (1080p)
-http://edge01.cdn.omxx.net/live/no/no/unit/c_more_hits_hd/index.m3u8
+http://edge02.cdn.omxx.net/live/no/no/unit/c_more_hits_hd/index.m3u8
 #EXTINF:-1 tvg-id="TV4Hockey.se@SD" tvg-logo="https://i.imgur.com/GZ0rLfa.png" group-title="Sports",TV4 Hockey (720p)
 http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_hockey/index.m3u8
 #EXTINF:-1 tvg-id="TV4Motor.se@SD" tvg-logo="https://i.imgur.com/IWEOuwZ.png" group-title="Sports",TV4 Motor (720p)
 http://edge02.cdn.omxx.net/live/se/se/unit/tv4_motor/index.m3u8
 #EXTINF:-1 tvg-id="TV4SportLive1.se@SD" tvg-logo="https://i.imgur.com/rveZPpn.png" group-title="Sports",TV4 Sport Live 1 (1080p)
-http://edge01.cdn.omxx.net/live/se/se/unit/tv4_sport_live_1/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/tv4_sport_live_1/index.m3u8
 #EXTINF:-1 tvg-id="TV4SportLive2.se@SD" tvg-logo="https://i.imgur.com/a59DoEM.png" group-title="Sports",TV4 Sport Live 2 (1080p)
-http://edge01.cdn.omxx.net/live/se/se/unit/tv4_sport_live_2/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/tv4_sport_live_2/index.m3u8
 #EXTINF:-1 tvg-id="TV4SportLive3.se@SD" tvg-logo="https://i.imgur.com/zkPpXQB.png" group-title="Sports",TV4 Sport Live 3 (720p)
-http://edge01.cdn.omxx.net/live/se/se/unit/c_more_live_3/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/c_more_live_3/index.m3u8
 #EXTINF:-1 tvg-id="TV4SportLive4.se@SD" tvg-logo="https://i.imgur.com/KBHOg6D.png" group-title="Sports",TV4 Sport Live 4 (720p)
-http://edge01.cdn.omxx.net/live/se/se/unit/c_more_live_4/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/c_more_live_4/index.m3u8
 #EXTINF:-1 tvg-id="TV4Sportkanalen.se@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/TV4_Sportkanalen_Logo_2023.svg/960px-TV4_Sportkanalen_Logo_2023.svg.png" group-title="Sports",TV4 Sportkanalen
 http://edge02.cdn.omxx.net/live/se/se/unit/tv4_sportkanalen/index.m3u8
 #EXTINF:-1 tvg-id="TV4Tennis.se@SD" tvg-logo="https://i.imgur.com/ZW4rCG1.png" group-title="Sports",TV4 Tennis (1080p)
@@ -252,11 +250,11 @@ http://edge02.cdn.omxx.net/live/se/se/unit/v_film_premiere/index.m3u8
 #EXTINF:-1 tvg-id="VSeries.se@SD" tvg-logo="https://i.imgur.com/IXWuXB0.png" group-title="Series",V Series (1080p)
 http://edge02.cdn.omxx.net/live/se/se/unit/v_series/index.m3u8
 #EXTINF:-1 tvg-id="VSportGolf.se@SD" tvg-logo="https://i.imgur.com/wCw8Pmz.png" group-title="Sports",V Sport Golf (540p)
-http://edge01.cdn.omxx.net/live/se/se/unit/v_sport_golf/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_golf/index.m3u8
 #EXTINF:-1 tvg-id="VSportMotor.se@SD" tvg-logo="https://i.imgur.com/zspl8AY.png" group-title="Sports",V Sport Motor (1080p)
-http://edge01.cdn.omxx.net/live/se/se/unit/v_sport_motor/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_motor/index.m3u8
 #EXTINF:-1 tvg-id="VSportVinter.se@SD" tvg-logo="https://i.imgur.com/1vtjktv.png" group-title="Sports",V Sport Vinter (1080p)
-http://edge01.cdn.omxx.net/live/se/se/unit/v_sport_vinter/index.m3u8
+http://edge02.cdn.omxx.net/live/se/se/unit/v_sport_vinter/index.m3u8
 #EXTINF:-1 tvg-id="ViafreeMovies.se@SE" tvg-logo="https://images.pluto.tv/channels/62bebc3459624e00078209c3/colorLogoPNG.png" group-title="Movies",Viafree Movies
 https://jmp2.uk/plu-62f64ec9eb1045000728cad6.m3u8
 #EXTINF:-1 tvg-id="Wildfire.se@SE" tvg-logo="https://images.pluto.tv/channels/62b9b63d3bbe9000073c0a2d/colorLogoPNG.png" group-title="Series",Wildfire
