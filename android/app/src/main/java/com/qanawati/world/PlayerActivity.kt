@@ -190,6 +190,9 @@ class PlayerActivity : AppCompatActivity() {
             }
         }.build()
 
+        // التلاوات الصوتية: صورة المصحف بدل الشاشة السوداء
+        playerView.defaultArtwork = if (isAudio(ch.url)) androidx.core.content.ContextCompat.getDrawable(this, R.drawable.quran_art) else null
+
         // الأفلام: شريط تحكم (تقديم/ترجيع) + اختيار الترجمة تلقائياً
         playerView.useController = ch.vod
         if (ch.vod) {
@@ -606,6 +609,8 @@ class PlayerActivity : AppCompatActivity() {
         ui.postDelayed(zapRunnable, 350)
     }
 
+    private fun isAudio(url: String) = Regex("(?i)\\.(mp3|m4a|aac|ogg|opus|wav)(\\?|$)").containsMatchIn(url)
+
     private fun showOsd() {
         val ch = channels[index]
         osdName.text = if (ch.fav) "★ ${ch.name}" else ch.name
@@ -620,7 +625,8 @@ class PlayerActivity : AppCompatActivity() {
         osd.animate().cancel()
         osd.alpha = 1f
         ui.removeCallbacks(hideOsd)
-        ui.postDelayed(hideOsd, 4_000)
+        // أثناء الاستماع لتلاوة صوتية يبقى اسم التلاوة والقارئ ظاهراً
+        if (!isAudio(ch.url)) ui.postDelayed(hideOsd, 4_000)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

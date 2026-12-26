@@ -1,6 +1,6 @@
 // Service Worker لنسخة الويب: يحفظ ملفات الواجهة لتعمل دون اتصال
-var C = 'qanawati-v2';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'compat.js', 'countries.js', 'lib/hls.min.js', 'icon.svg', 'globe.svg', 'featured.m3u', 'logos/cine-plus-frisson.png'];
+var C = 'qanawati-v3';
+var FILES = ['./', 'index.html', 'style.css', 'app.js', 'compat.js', 'countries.js', 'lib/hls.min.js', 'icon.svg', 'globe.svg', 'featured.m3u', 'logos/cine-plus-frisson.png', 'quran.svg', 'quran.json'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {

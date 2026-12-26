@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- صورة تظهر أثناء الاستماع للتلاوات الصوتية -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="320dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#0F5C3A" android:pathData="M22,0h52a22,22 0 0 1 22,22v52a22,22 0 0 1 -22,22h-52a22,22 0 0 1 -22,-22v-52a22,22 0 0 1 22,-22z"/>
+    <path android:strokeColor="#F4D58D" android:strokeWidth="4" android:strokeLineJoin="round"
+        android:pathData="M48,30c-6,-4.5 -14,-6.5 -23,-6v40c9,-0.5 17,1.5 23,6 6,-4.5 14,-6.5 23,-6V24c-9,-0.5 -17,1.5 -23,6z"/>
+    <path android:strokeColor="#F4D58D" android:strokeWidth="4" android:pathData="M48,30v40"/>
+    <path android:strokeColor="#F4D58D" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.75"
+        android:pathData="M33,38h8M33,46h8M55,38h8M55,46h8M33,54h8M55,54h8"/>
+</vector>

@@ -294,9 +294,10 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (['countries', 'favorites', 'movies', 'all', 'search'].indexOf(tab) < 0) tab = state.tab = 'countries';   // تبويب محذوف (مثل مكتبة الأفلام)
+    if (['countries', 'favorites', 'movies', 'all', 'search', 'quran'].indexOf(tab) < 0) tab = state.tab = 'countries';   // تبويب محذوف (مثل مكتبة الأفلام)
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'search');
+    if (tab === 'quran') { chipsEl.classList.add('hidden'); showReaders(); return; }
     if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else if (tab === 'search') showSearch(); else showAll();
   }
 
@@ -662,9 +663,68 @@
     else window.open(url, '_blank');
   }
 
+  // ===================== القرآن الكريم: تلاوات كبار القراء (صوت فقط) =====================
+  // الفهرس: data/quran.json في مستودعك (يُبنى بـ tools/build_quran.py من مكتبة Internet Archive) + نسخة مضمّنة
+  var qr = { data: null, reader: 0, col: -1 };
+  function loadQuran() {
+    if (qr.data) return Promise.resolve(qr.data);
+    var fromRepo = fetch(OWN_REPO + 'data/quran.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return fromRepo.catch(function () { return fetch('quran.json').then(function (r) { return r.json(); }); })
+      .then(function (d) { qr.data = d; return d; });
+  }
+  function readerCount(r) { return r.collections.reduce(function (n, c) { return n + c.tracks.length; }, 0); }
+  function showReaders(keepFocus) {
+    state.view = 'readers'; state.country = null;
+    backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = 'القرآن الكريم';
+    searchEl.placeholder = 'ابحث عن قارئ...';
+    if (!qr.data) loading('جارٍ تحميل التلاوات...');
+    loadQuran().then(function (d) {
+      if (state.tab !== 'quran' || state.view !== 'readers') return;
+      setItems(d.readers.map(function (r, i) {
+        return { kind: 'reader', idx: i, title: 'الشيخ ' + r.name, sub: readerCount(r) + ' تلاوة', logo: 'quran.svg' };
+      }), keepFocus);
+      focusGrid(keepFocus);
+    }).catch(function () { offline(showReaders); });
+  }
+  function showReader(i) {
+    qr.reader = i; qr.col = -1;
+    state.view = 'channels'; state.country = 'qr' + i;
+    backBtn.classList.remove('hidden');
+    titleEl.textContent = 'الشيخ ' + qr.data.readers[i].name;
+    searchEl.value = ''; searchEl.placeholder = 'ابحث عن سورة...';
+    qrRenderChips(); chipsEl.classList.remove('hidden');
+    qrShowTracks(false);
+  }
+  function qrRenderChips() {
+    var r = qr.data.readers[qr.reader];
+    chipsEl.innerHTML = '';
+    var add = function (key, label, n) {
+      var b = document.createElement('button');
+      b.className = 'chip focusable' + (qr.col === key ? ' active' : '');
+      b.dataset.qc = key; b.innerHTML = label + ' <small>' + n + '</small>';
+      chipsEl.appendChild(b);
+    };
+    add(-1, 'كل التلاوات', readerCount(r));
+    r.collections.forEach(function (c, k) { add(k, c.name, c.tracks.length); });
+  }
+  function qrShowTracks(keep) {
+    var r = qr.data.readers[qr.reader];
+    var cols = qr.col < 0 ? r.collections : [r.collections[qr.col]];
+    var items = [];
+    cols.forEach(function (c) {
+      c.tracks.forEach(function (t) {
+        items.push({ kind: 'channel', title: t.t, logo: 'quran.svg', sub: [fmtDur(t.d), c.name].filter(Boolean).join(' • '),
+                     ch: { name: t.t, url: t.u, logo: '', group: 'الشيخ ' + r.name + ' • ' + c.name, vod: true } });
+      });
+    });
+    setItems(items, keep);
+    focusGrid(keep);
+  }
+
   // ===================== المفضلة =====================
   function isFav(url) { for (var i = 0; i < favs.length; i++) if (favs[i].url === url) return true; return false; }
-  function slim(c) { return { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', ua: c.ua || '', ref: c.ref || '' }; }
+  function slim(c) { return { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', ua: c.ua || '', ref: c.ref || '', vod: !!c.vod }; }
   function setFav(c, on, silent) {
     favs = favs.filter(function (f) { return f.url !== c.url; });
     if (on) favs.push(slim(c));
@@ -752,6 +812,11 @@
   }
   chipsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
+    if (state.tab === 'quran') {
+      qr.col = +b.dataset.qc; qrRenderChips(); qrShowTracks(false);
+      var qb = chipsEl.querySelector('[data-qc="' + qr.col + '"]'); if (qb) qb.focus();
+      return;
+    }
     if (state.tab === 'search') {
       var key = b.dataset.vs;
       if (key.indexOf('ext:') === 0) { openExternal(key.slice(4)); return; }
@@ -880,6 +945,7 @@
     var it = state.items[idx]; if (!it) return;
     state.lastFocus[viewKey()] = idx;
     if (it.kind === 'country') return showCountry(it.code, it.title);
+    if (it.kind === 'reader') return showReader(it.idx);
     if (state.tab === 'search') {
       var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
       if (n !== null) {
@@ -910,6 +976,7 @@
     if (!$('player').classList.contains('hidden')) { closeWebPlayer(); return true; }
     if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; if (state.tab !== 'search') applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
+    if (state.tab === 'quran' && state.view === 'channels') { searchEl.value = ''; showReaders(true); return true; }
     return false;   // لا يوجد رجوع داخلي ← يغلق التطبيق (يقرره الطرف الأصلي)
   }
 

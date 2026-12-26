@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""يبني data/quran.json: تلاوات مختارة (مقاطع صوتية، لا مصاحف كاملة) لكبار القراء من مكتبة Internet Archive،
+مرتبة حسب ترتيب السور في المصحف. التشغيل: python3 tools/build_quran.py"""
+import json, re, subprocess, sys, urllib.parse
+
+READERS = [  # بالترتيب المطلوب
+    ('مصطفى إسماعيل', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Mustapha_Ismail_uP_bY_mUSLEm'),
+                        ('تلاوات خاشعة ونادرة', 'Mustafa_Ismaiil_uP_bY_mUSLEm')]),
+    ('محمد صديق المنشاوي', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Mohamed-siddiq-al-minshawi_uP_bY_mUSLEm'),
+                            ('تلاوات خاشعة ونادرة', 'Mohammad_Seddik_Al-Minchaoui_uP_bY_mUSLEm')]),
+    ('أبو العينين شعيشع', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Abou_Il_Ainin_Chichaa_uP_bY_mUSLEm'),
+                           ('تلاوات خاشعة ونادرة', 'Abou_Il_Ainin_Chiichaa_uP_bY_mUSLEm')]),
+    ('عبد الباسط عبد الصمد', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Abdel-Baset_Abd-samed_uP_bY_mUSLEm'),
+                              ('تسجيلات خارجية نادرة', 'Abdel_Baset_Abd-Samad_TilawaT-Nadira_uP_bY_mUSLEm'),
+                              ('تلاوات خاشعة ونادرة', 'Abdel_Baset_Abd-Samad_uP_bY_mUSLEm')]),
+    ('محمود علي البنا', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Mahmud_Ali_Al_Banna_uP_bY_mUSLEm'),
+                         ('تلاوات خاشعة ونادرة', 'Mahmmud_Ali_Al_Banna_uP_bY_mUSLEm')]),
+    ('عبد العزيز علي فرج', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Abdelaziz-Ali-Faradj_uP_bY_mUSLEm'),
+                            ('تسجيلات نادرة', 'way2sona_20160405_2155')]),
+    ('عبد العظيم زاهر', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Abdeladhim-Zaher_uP_bY_mUSLEm')]),
+    ('منصور الشامي الدمنهوري', [('تلاوات مجودة', 'yolyo2014_yahoo_13557578578007805'),
+                                ('تلاوات خاصة', '29_20211121')]),
+    ('كامل يوسف البهتيمي', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Kamel_Yusuf_Albahtemy_uP_bY_mUSLEm'),
+                            ('مكتبة التلاوات', '20250615_20250615_1737')]),
+]
+
+SURAS = ('الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه '
+         'الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى '
+         'الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة '
+         'المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير '
+         'الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات '
+         'القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس').split()
+ALIASES = {'الاسراء': 17, 'بني إسرائيل': 17, 'الدهر': 76, 'الانسان': 76, 'المؤمن': 40, 'فصلت': 41, 'السجده': 32, 'الانشراح': 94,
+           'المعارج': 70, 'التحريم': 66, 'عم': 78, 'النبا': 78, 'الاخلاص': 112, 'الصمد': 112, 'تبارك': 67, 'الكهف': 18, 'الزلزال': 99}
+
+def norm(t):
+    t = re.sub('[أإآٱ]', 'ا', t).replace('ة', 'ه').replace('ى', 'ي')
+    return re.sub('[\u064b-\u065f\u0670]', '', t)
+
+SURA_KEYS = []
+for i, s in enumerate(SURAS, 1):
+    SURA_KEYS.append((norm(s.replace('_', ' ')), i))
+for k, i in ALIASES.items():
+    SURA_KEYS.append((norm(k), i))
+SURA_KEYS.sort(key=lambda x: -len(x[0]))   # الأطول أولاً (آل عمران قبل عمران...)
+
+def sura_of(title):
+    t = ' ' + norm(title) + ' '
+    best = None
+    for k, i in SURA_KEYS:
+        kk = k if k.startswith('ال') or len(k) > 3 else k
+        m = re.search(r'(?<![\u0621-\u064a])' + re.escape(kk) + r'(?![\u0621-\u064a])', t)
+        if not m and not k.startswith('ال') and len(k) > 2:
+            m = re.search(r'(?<![\u0621-\u064a])ال' + re.escape(k) + r'(?![\u0621-\u064a])', t)
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), i)
+    return best[1] if best else 999
+
+def clean(title, name):
+    t = title or re.sub(r'\.mp3$', '', name.split('/')[-1], flags=re.I)
+    t = re.sub(r'_?up_?by_?muslem', '', t, flags=re.I)
+    t = re.sub(r'^\s*\d{1,4}\s*[-_.]\s*', '', t)
+    t = t.replace('_', ' ')
+    return re.sub(r'\s+', ' ', t).strip(' -') or name
+
+def secs(v):
+    if not v: return 0
+    v = str(v)
+    if ':' in v:
+        s = 0
+        for p in v.split(':'): s = s * 60 + float(p or 0)
+        return int(s)
+    try: return int(float(v))
+    except ValueError: return 0
+
+def meta(ident):
+    out = subprocess.run(['curl', '-s', '-m', '120', 'https://archive.org/metadata/' + urllib.parse.quote(ident)],
+                         capture_output=True, text=True).stdout
+    return json.loads(out)
+
+result = []
+for reader, cols in READERS:
+    collections = []
+    for label, ident in cols:
+        d = meta(ident)
+        files = d.get('files', [])
+        mp3 = [f for f in files if f['name'].lower().endswith('.mp3') and f.get('source') == 'original']
+        if not mp3: mp3 = [f for f in files if f['name'].lower().endswith('.mp3') and not re.search(r'_(64|32|128)kb', f['name'])]
+        tracks = []
+        # إن كان كل الملفات تحمل نفس العنوان (عنوان المجموعة)، نسمي التلاوة من اسم الملف
+        from collections import Counter
+        common = Counter(f.get('title', '') for f in mp3).most_common(1)
+        same = common[0][0] if common and common[0][1] > 3 else None
+        for f in mp3:
+            if same is not None and f.get('title', '') == same: f = dict(f, title='')
+            dur = secs(f.get('length'))
+            if dur and dur < 60: continue          # مقاطع قصيرة جداً (تنبيهات/فواصل)
+            t = clean(f.get('title'), f['name'])
+            # حذف اسم القارئ المكرر في العنوان (مثل «... - مصطفى إسماعيل»)
+            for nm in {reader, reader.replace('إ', 'ا'), reader.replace('عبد ', 'عبد')}:
+                t = re.sub(r'\s*[-–|]?\s*(للشيخ|الشيخ|للقارئ|القارئ)?\s*' + re.escape(nm) + r'\s*', ' ', t)
+            t = re.sub(r'\s+', ' ', t).strip(' -–|') or clean(f.get('title'), f['name'])
+            if re.search(r'تم رفع|رفع هذه', t): continue
+            parts = f['name'].split('/')
+            folder = parts[-2].strip() if len(parts) > 2 else ''
+            tracks.append({'t': t, 'u': 'https://archive.org/download/%s/%s' % (ident, urllib.parse.quote(f['name'])), 'd': dur,
+                           's': sura_of(t), 'f': folder})
+        # مجموعة مقسّمة لمجلدات (مثل «التلاوات الإذاعية»): كل مجلد قائمة مستقلة باسمه
+        groups = {}
+        for x in tracks: groups.setdefault(x.pop('f'), []).append(x)
+        # لا مصاحف ولا ختمات كاملة: مقاطع وتلاوات فقط
+        groups = {k: v for k, v in groups.items() if not re.search(r'ختم|مصحف', k)}
+        # المجلدات الصغيرة جداً (شرائط قديمة) تُجمع في قائمة واحدة
+        small = [k for k, v in groups.items() if k and len(v) < 5]
+        if len(small) > 1:
+            merged = []
+            for k in small: merged += groups.pop(k)
+            groups['تسجيلات متنوعة'] = merged
+        for folder, items in sorted(groups.items(), key=lambda g: -len(g[1])):
+            items.sort(key=lambda x: (x['s'], x['t']))
+            for x in items: x.pop('s')
+            name = folder if (folder and len(groups) > 1) else label
+            collections.append({'name': name, 'id': ident, 'tracks': items})
+            print('%-24s %-28s %4d' % (reader, name, len(items)), file=sys.stderr)
+    result.append({'name': reader, 'collections': collections})
+
+json.dump({'source': 'Internet Archive (archive.org)', 'readers': result}, open(sys.argv[1] if len(sys.argv) > 1 else 'data/quran.json', 'w', encoding='utf8'),
+          ensure_ascii=False, separators=(',', ':'))
