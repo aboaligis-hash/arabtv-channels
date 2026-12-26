@@ -86,8 +86,10 @@ class PlayerActivity : AppCompatActivity() {
         loading = findViewById(R.id.loading)
         hideSystemBars()
 
-        if (channels.isEmpty()) { finish(); return }
-        index = intent.getIntExtra("index", 0).coerceIn(0, channels.size - 1)
+        // attach: فُتحت الشاشة من إشعار التلاوة الجارية في الخلفية
+        val attach = intent.getBooleanExtra("attach", false)
+        if (channels.isEmpty() && !attach) { finish(); return }
+        if (channels.isNotEmpty()) index = intent.getIntExtra("index", 0).coerceIn(0, channels.size - 1)
 
         // إيماءات اللمس للمحمول
         val gestures = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
@@ -120,7 +122,7 @@ class PlayerActivity : AppCompatActivity() {
         setupBar()
         ui.postDelayed(barTicker, 500)
 
-        startChannel()
+        if (attach) startAudio(attachOnly = true) else startChannel()
     }
 
     private fun buildPlayer(ch: Channel): ExoPlayer {
@@ -148,6 +150,10 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun startChannel() {
         val ch = channels[index]
+        // التلاوات والملفات الصوتية: تُشغَّل عبر خدمة الخلفية (تستمر والشاشة مطفأة)
+        if (isAudio(ch.url)) { startAudio(attachOnly = false); return }
+        // قناة أو فيديو: نوقف أي تلاوة تعمل في الخلفية حتى لا يتداخل الصوت
+        stopBackgroundAudio()
         ui.removeCallbacks(retryRunnable)
         ui.removeCallbacks(watchdog); ui.removeCallbacks(skipRunnable)
         // قنوات يوتيوب (مثل ماسبيرو زمان) تُشغَّل داخل التطبيق في مشغل يوتيوب مدمج
@@ -301,7 +307,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun seekBy(delta: Long) {
-        val p = player ?: return
+        val p: Player = player ?: controller ?: return
         val dur = p.duration
         var t = p.currentPosition + delta
         if (t < 0) t = 0
@@ -325,13 +331,15 @@ class PlayerActivity : AppCompatActivity() {
         }
         if (!handled) return super.dispatchKeyEvent(event)
         if (event.action != KeyEvent.ACTION_DOWN) return true
-        val p = player ?: return true
+        val p: Player = player ?: controller ?: return true
         when (k) {
             KeyEvent.KEYCODE_DPAD_LEFT -> seekBy(-10_000)
             KeyEvent.KEYCODE_DPAD_RIGHT -> seekBy(10_000)
             KeyEvent.KEYCODE_MEDIA_REWIND -> seekBy(-30_000)
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> seekBy(30_000)
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> { playerView.showController(); showOsd() }
+            // في التلاوات: ▲ ▼ التلاوة السابقة / التالية
+            KeyEvent.KEYCODE_DPAD_UP -> { if (controller != null) controller?.seekToPreviousMediaItem() else playerView.showController(); showOsd() }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { if (controller != null) controller?.seekToNextMediaItem() else playerView.showController(); showOsd() }
             KeyEvent.KEYCODE_MEDIA_PLAY -> p.play()
             KeyEvent.KEYCODE_MEDIA_PAUSE -> p.pause()
             else -> {
@@ -609,10 +617,83 @@ class PlayerActivity : AppCompatActivity() {
         ui.postDelayed(zapRunnable, 350)
     }
 
+    // ===== التلاوات الصوتية عبر خدمة الخلفية =====
+    private var controller: androidx.media3.session.MediaController? = null
+    private val isTv by lazy { packageManager.hasSystemFeature("android.software.leanback") }
+
+    private fun startAudio(attachOnly: Boolean) {
+        hideYoutube()
+        player?.release(); player = null
+        message.visibility = View.GONE
+        loading.visibility = View.VISIBLE
+        playerView.useController = true
+        playerView.controllerShowTimeoutMs = 4_000
+        playerView.defaultArtwork = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.quran_art)
+        askNotificationPermission()
+        val c0 = controller
+        if (c0 != null) { if (!attachOnly) loadAudioList(c0); return }
+        val token = androidx.media3.session.SessionToken(this, android.content.ComponentName(this, AudioService::class.java))
+        val future = androidx.media3.session.MediaController.Builder(this, token).buildAsync()
+        future.addListener({
+            val c = try { future.get() } catch (e: Exception) { loading.visibility = View.GONE; return@addListener }
+            if (isDestroyed) { c.release(); return@addListener }
+            controller = c
+            playerView.player = c
+            c.addListener(object : Player.Listener {
+                override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                    item?.mediaId?.toIntOrNull()?.let { if (it in channels.indices) index = it }
+                    showOsd()
+                }
+                override fun onPlaybackStateChanged(state: Int) {
+                    loading.visibility = if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    // تلاوة لا تعمل: ننتقل للتي بعدها
+                    if (c.hasNextMediaItem()) { c.seekToNextMediaItem(); c.prepare(); c.play() }
+                }
+            })
+            if (attachOnly) { loading.visibility = View.GONE; c.currentMediaItem?.mediaId?.toIntOrNull()?.let { if (it in channels.indices) index = it }; showOsd() }
+            else loadAudioList(c)
+        }, androidx.core.content.ContextCompat.getMainExecutor(this))
+    }
+
+    private fun stopBackgroundAudio() {
+        controller?.let { it.stop(); it.release(); controller = null; playerView.player = player; return }
+        if (!AudioService.running) return
+        val token = androidx.media3.session.SessionToken(this, android.content.ComponentName(this, AudioService::class.java))
+        val f = androidx.media3.session.MediaController.Builder(this, token).buildAsync()
+        f.addListener({ try { f.get().run { stop(); release() } } catch (_: Exception) {} },
+            androidx.core.content.ContextCompat.getMainExecutor(this))
+    }
+
+    /** قائمة التلاوات كلها في الخدمة لتُكمل تلقائياً من تلاوة إلى أخرى */
+    private fun loadAudioList(c: androidx.media3.session.MediaController) {
+        val items = channels.mapIndexed { i, ch ->
+            MediaItem.Builder().setUri(ch.url).setMediaId(i.toString())
+                .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder()
+                    .setTitle(ch.name).setArtist(ch.group).setDisplayTitle(ch.name).build())
+                .build()
+        }
+        c.setMediaItems(items, index, 0L)
+        c.prepare(); c.play()
+        showOsd()
+    }
+
+    /** أندرويد 13+: إذن الإشعارات لتظهر أزرار التحكم في شريط الإشعارات وشاشة القفل */
+    private fun askNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !isTv &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+    }
+
     private fun isAudio(url: String) = Regex("(?i)\\.(mp3|m4a|aac|ogg|opus|wav)(\\?|$)").containsMatchIn(url)
 
     private fun showOsd() {
-        val ch = channels[index]
+        val ch = channels.getOrNull(index) ?: run {
+            // فُتحت من الإشعار بعد فقدان القائمة: نعرض بيانات التلاوة من الخدمة
+            controller?.mediaMetadata?.let { osdName.text = it.title ?: ""; osdSub.text = it.artist ?: ""; osd.alpha = 1f }
+            return
+        }
         osdName.text = if (ch.fav) "★ ${ch.name}" else ch.name
         osdSub.text = buildString {
             if (!ch.vod) append("${index + 1} / ${channels.size}")
@@ -699,6 +780,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        if (controller != null) { super.onStop(); return }   // التلاوة تستمر في الخلفية والشاشة مطفأة
         wasPlaying = player != null || yt?.visibility == View.VISIBLE
         yt?.loadUrl("about:blank")
         ui.removeCallbacks(skipRunnable); ui.removeCallbacks(watchdog)
@@ -711,6 +793,11 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)   // يشمل التخطي التلقائي والمراقبة
+        controller?.let {
+            if (isTv && isFinishing) it.stop()        // التلفاز: الخروج يوقف التلاوة (لا شريط إشعارات)
+            it.release()                               // الجوال: الخدمة تكمل التشغيل في الخلفية
+        }
+        controller = null
         player?.release()
         player = null
         yt?.destroy()
