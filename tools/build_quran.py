@@ -31,6 +31,10 @@ READERS = [  # بالترتيب المطلوب
                          ('تلاوات متفرقة', 'Famous_Reciters-Egypt_uP_bY_mUSLEm', r'^\d+-عبد ?الحكم (?!فهم)')]),
     ('محمد رفعت', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Mohammed_Refat_uP_bY_mUSLEm'),
                    ('تلاوات خاشعة ونادرة', 'Mohammed_Refat_uP_bY_mUSLEm')]),
+    ('محمد محمود الطبلاوي', [('تلاوات خاشعة ونادرة', 'Mohammad_Mahmoud_Tablaoui_uP_bY_mUSLEm'),
+                             ('حفلات وتلاوات إذاعية نادرة', '20230814_20230814_1540'),
+                             ('سهرات وأمسيات', 'way2sona_20160502_2302'),
+                             ('نوادر التلاوات', 'RecitationRareSheikhTablaoui')]),
 ]
 
 SURAS = ('الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه '
@@ -65,6 +69,24 @@ def sura_of(title):
             best = (m.start(), i)
     return best[1] if best else 999
 
+EN_SURAS = ('fatiha baqara imran nisa maida anam araf anfal tawba yunus hud yusuf rad ibrahim hijr nahl isra kahf maryam taha '
+            'anbiya hajj muminun nur furqan shuara naml qasas ankabut rum luqman sajda ahzab saba fatir yasin saffat sad zumar ghafir '
+            'fussilat shura zukhruf dukhan jathiya ahqaf muhammad fath hujurat qaf dhariyat tur najm qamar rahman waqia hadid mujadila '
+            'hashr mumtahana saff jumua munafiqun taghabun talaq tahrim mulk qalam haqqa maarij nuh jinn muzzammil muddathir qiyama insan '
+            'mursalat naba naziat abasa takwir infitar mutaffifin inshiqaq buruj tariq ala ghashiya fajr balad shams layl duha sharh tin '
+            'alaq qadr bayyina zalzala adiyat qaria takathur asr humaza fil quraysh maun kawthar kafirun nasr masad ikhlas falaq nas').split()
+
+def latin_sura(t):
+    # «2-An-Naba» أو «Al-Aaraf1» ← «سورة النبأ» / «سورة الأعراف 1»
+    if re.search(r'[\u0600-\u06ff]', t) or not re.search(r'[A-Za-z]', t): return t
+    key = re.sub(r'^(al|an|ar|as|at|ad|az|ash|ath|adh)[-\s]?', '', re.sub(r'^\d+\s*[-_.]\s*', '', t.lower()))
+    key = re.sub(r'[^a-z]', '', key).replace('aa', 'a').replace('ee', 'i').replace('ou', 'u')
+    num = re.search(r'(\d+)\s*$', t)
+    for i, n in enumerate(EN_SURAS, 1):
+        if key.rstrip('0123456789').startswith(n[:5]) or n.startswith(key.rstrip('0123456789')[:5] or '#'):
+            return 'سورة ' + SURAS[i - 1].replace('_', ' ') + ((' ' + num.group(1)) if num and not t.strip().startswith(num.group(1)) else '')
+    return t
+
 def fix_mojibake(t):
     # عناوين عربية محفوظة بترميز Windows-1256 وقُرئت كـ Latin-1 (مثل «ÇáäÓÇÁ»)
     if t and len(re.findall(r'[\u00c0-\u00ff]', t)) >= 2 and not re.search(r'[\u0600-\u06ff]', t):
@@ -77,9 +99,17 @@ def fix_mojibake(t):
 def clean(title, name):
     t = fix_mojibake(title) or re.sub(r'\.mp3$', '', name.split('/')[-1], flags=re.I)
     t = re.sub(r'_?up_?by_?muslem', '', t, flags=re.I)
+    t = re.sub(r'\.(mp3|mp4|m4a)\b', '', t, flags=re.I)
+    t = re.sub(r'[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]', '', t)        # رموز تعبيرية
+    t = re.sub(r'#\S+', '', t)                                                 # وسوم
+    t = re.sub(r'^\s*\d+\s+s\s+\d*\s*', '', t)                              # «001 s 3 ...»
+    t = re.sub(r'(?<![\w\u0600-\u06ff])s(?![\w\u0600-\u06ff])', ' ', t)      # حرف s زائد
+    t = re.sub(r'[!؟?]{2,}|\.{2,}|-{2,}', ' ', t)
+    t = re.sub(r'\s*(جودة|بجودة)\s+\S+.*$', '', t)                              # «جودة عالية ...»
     t = re.sub(r'^\s*\d{1,4}\s*[-_.]\s*', '', t)
     t = t.replace('_', ' ')
-    return re.sub(r'\s+', ' ', t).strip(' -') or name
+    t = re.sub(r'\s+', ' ', t).strip(' -!') or name
+    return latin_sura(t)
 
 def secs(v):
     if not v: return 0
@@ -120,6 +150,9 @@ for reader, cols in READERS:
             # حذف اسم القارئ المكرر في العنوان (مثل «... - مصطفى إسماعيل»)
             for nm in {reader, reader.replace('إ', 'ا'), reader.replace('عبد ', 'عبد')}:
                 t = re.sub(r'\s*[-–|]?\s*(للشيخ|الشيخ|للقارئ|القارئ)?\s*' + re.escape(nm) + r'\s*', ' ', t)
+            lastw = norm(reader.split()[-1])
+            pat = ''.join('[يى]' if ch == 'ي' else '[هة]' if ch == 'ه' else re.escape(ch) for ch in lastw)
+            t = re.sub(r'\s*[-–]?\s*(للشيخ|الشيخ|للقارئ|القارئ|بصوت)?\s*(محمد\s+)?(محمود\s+)?' + pat + r'\b\s*[-–]?\s*', ' ', t) if len(lastw) > 4 else t
             # وحذف اسم العائلة في بداية العنوان (مثل «عبد الحكم الرحمن» ← «الرحمن»)
             last = reader.split(' ', 1)[1] if ' ' in reader else reader
             t = re.sub(r'^\s*' + re.escape(last).replace('\\ ', ' ?') + r'\s*[-–]?\s*', '', t)
