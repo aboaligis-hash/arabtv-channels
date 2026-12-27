@@ -134,7 +134,7 @@
     var m = line.match(new RegExp(name + '="([^"]*)"'));
     return m ? m[1] : '';
   }
-  var EXTERNAL_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|twitch\.tv|facebook\.com|fb\.watch|dailymotion\.com\/video|vimeo\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com)/i;
+  var EXTERNAL_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|twitch\.tv|facebook\.com|fb\.watch|dailymotion\.com\/video|vimeo\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|maspero\.eg\/stream)/i;
   function parseM3U(text, extra) {
     var out = [], lines = text.split(/\r?\n/), cur = null, seen = {};
     for (var i = 0; i < lines.length; i++) {
