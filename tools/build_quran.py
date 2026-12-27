@@ -24,6 +24,11 @@ READERS = [  # بالترتيب المطلوب
                             ('مكتبة التلاوات', '20250615_20250615_1737')]),
     ('عبد الفتاح الشعشاعي', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Abdul-Fatah-Alsheshai_uP_bY_mUSLEm'),
                              ('تلاوات خاشعة ونادرة', 'Abdul-Fatah-Alsheshai_uP_bY_mUSLEm')]),
+    ('محمود عبد الحكم', [('الحفلات والتسجيلات الخارجية', 'Tasjilat-Mojawada_Kharijia_Mahmoud-Abd-Al-Hakam_uP_bY_mUSLEm'),
+                         ('تلاوات نادرة (مكتبة الكندري)', 'HAKAM_KANDARY'),
+                         # تلاوات متفرقة له داخل مجموعات كبار القراء (لا نأخذ تلاوات الشيخ عبد الحكم فهمي)
+                         ('تلاوات متفرقة', 'Quran_Recitation_uP_bY_mUSLEm', r'محمود عبد ?الحكم'),
+                         ('تلاوات متفرقة', 'Famous_Reciters-Egypt_uP_bY_mUSLEm', r'^\d+-عبد ?الحكم (?!فهم)')]),
 ]
 
 SURAS = ('الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه '
@@ -58,8 +63,17 @@ def sura_of(title):
             best = (m.start(), i)
     return best[1] if best else 999
 
+def fix_mojibake(t):
+    # عناوين عربية محفوظة بترميز Windows-1256 وقُرئت كـ Latin-1 (مثل «ÇáäÓÇÁ»)
+    if t and len(re.findall(r'[\u00c0-\u00ff]', t)) >= 2 and not re.search(r'[\u0600-\u06ff]', t):
+        try:
+            u = t.encode('latin-1').decode('cp1256')
+            if re.search(r'[\u0600-\u06ff]', u): return u
+        except (UnicodeEncodeError, UnicodeDecodeError): pass
+    return t
+
 def clean(title, name):
-    t = title or re.sub(r'\.mp3$', '', name.split('/')[-1], flags=re.I)
+    t = fix_mojibake(title) or re.sub(r'\.mp3$', '', name.split('/')[-1], flags=re.I)
     t = re.sub(r'_?up_?by_?muslem', '', t, flags=re.I)
     t = re.sub(r'^\s*\d{1,4}\s*[-_.]\s*', '', t)
     t = t.replace('_', ' ')
@@ -83,7 +97,9 @@ def meta(ident):
 result = []
 for reader, cols in READERS:
     collections = []
-    for label, ident in cols:
+    for col in cols:
+        label, ident = col[0], col[1]
+        filt = re.compile(col[2]) if len(col) > 2 else None
         d = meta(ident)
         files = d.get('files', [])
         mp3 = [f for f in files if f['name'].lower().endswith('.mp3') and f.get('source') == 'original']
@@ -93,6 +109,7 @@ for reader, cols in READERS:
         from collections import Counter
         common = Counter(f.get('title', '') for f in mp3).most_common(1)
         same = common[0][0] if common and common[0][1] > 3 else None
+        if filt: mp3 = [f for f in mp3 if filt.search(clean(f.get('title'), f['name']) or '') or filt.search(f.get('title', ''))]
         for f in mp3:
             if same is not None and f.get('title', '') == same: f = dict(f, title='')
             dur = secs(f.get('length'))
@@ -101,7 +118,12 @@ for reader, cols in READERS:
             # حذف اسم القارئ المكرر في العنوان (مثل «... - مصطفى إسماعيل»)
             for nm in {reader, reader.replace('إ', 'ا'), reader.replace('عبد ', 'عبد')}:
                 t = re.sub(r'\s*[-–|]?\s*(للشيخ|الشيخ|للقارئ|القارئ)?\s*' + re.escape(nm) + r'\s*', ' ', t)
-            t = re.sub(r'\s+', ' ', t).strip(' -–|') or clean(f.get('title'), f['name'])
+            # وحذف اسم العائلة في بداية العنوان (مثل «عبد الحكم الرحمن» ← «الرحمن»)
+            last = reader.split(' ', 1)[1] if ' ' in reader else reader
+            t = re.sub(r'^\s*' + re.escape(last).replace('\\ ', ' ?') + r'\s*[-–]?\s*', '', t)
+            t = re.sub(r'\s+', ' ', t).strip(' -–|_')
+            if len(t) < 3: t = ('تلاوة نادرة ' + t).strip()
+            if re.fullmatch(r'(?i)track\s*\d*', t): t = 'تلاوة نادرة ' + re.sub(r'\D', '', t).lstrip('0')
             if re.search(r'تم رفع|رفع هذه', t): continue
             parts = f['name'].split('/')
             folder = parts[-2].strip() if len(parts) > 2 else ''
@@ -124,7 +146,12 @@ for reader, cols in READERS:
             name = folder if (folder and len(groups) > 1) else label
             collections.append({'name': name, 'id': ident, 'tracks': items})
             print('%-24s %-28s %4d' % (reader, name, len(items)), file=sys.stderr)
-    result.append({'name': reader, 'collections': collections})
+    merged = []
+    for c in collections:
+        same_name = next((m for m in merged if m['name'] == c['name']), None)
+        if same_name: same_name['tracks'] += c['tracks']
+        else: merged.append(c)
+    result.append({'name': reader, 'collections': merged})
 
 json.dump({'source': 'Internet Archive (archive.org)', 'readers': result}, open(sys.argv[1] if len(sys.argv) > 1 else 'data/quran.json', 'w', encoding='utf8'),
           ensure_ascii=False, separators=(',', ':'))
