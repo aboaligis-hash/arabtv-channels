@@ -688,11 +688,24 @@
     if (!qr.data) loading('جارٍ تحميل التلاوات...');
     loadQuran().then(function (d) {
       if (state.tab !== 'quran' || state.view !== 'readers') return;
-      setItems(d.readers.map(function (r, i) {
+      var cards = [];
+      if (d.live && d.live.length) cards.push({ kind: 'qlive', title: 'قنوات البث المباشر', sub: 'القرآن الكريم • السنة النبوية', logo: 'quran.svg', badge: 'مباشر' });
+      setItems(cards.concat(d.readers.map(function (r, i) {
         return { kind: 'reader', idx: i, title: 'الشيخ ' + r.name, sub: readerCount(r) + ' تلاوة', logo: 'quran.svg' };
-      }), keepFocus);
+      })), keepFocus);
       focusGrid(keepFocus);
     }).catch(function () { offline(showReaders); });
+  }
+  /** قنوات القرآن الكريم والسنة النبوية (بث مباشر) */
+  function showQuranLive() {
+    state.view = 'channels'; state.country = 'qlive';
+    backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = 'قنوات البث المباشر';
+    searchEl.value = ''; searchEl.placeholder = 'ابحث عن قناة...';
+    setItems(qr.data.live.map(function (c) {
+      return { kind: 'channel', title: c.name, logo: 'quran.svg', sub: 'بث مباشر', ch: { name: c.name, url: c.url, logo: '', group: 'بث مباشر' } };
+    }), false);
+    focusGrid(false);
   }
   function showReader(i) {
     qr.reader = i; qr.col = -1;
@@ -953,6 +966,7 @@
     state.lastFocus[viewKey()] = idx;
     if (it.kind === 'country') return showCountry(it.code, it.title);
     if (it.kind === 'reader') return showReader(it.idx);
+    if (it.kind === 'qlive') return showQuranLive();
     if (state.tab === 'search') {
       var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
       if (n !== null) {
@@ -1321,7 +1335,7 @@
     // جلب أحدث فهرس للتلاوات ثم إعادة عرض الشاشة الحالية
     qr.data = null;
     loadQuran().then(function () { return true; }, function () { return false; }).then(function (ok) {
-      if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else showReader(qr.reader); }
+      if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else if (state.country === 'qlive') showQuranLive(); else showReader(qr.reader); }
       setTimeout(function () { done(ok); }, 800);
     });
     if (isNative && Android.checkUpdate && !silent) Android.checkUpdate();   // والتحقق من إصدار جديد للتطبيق

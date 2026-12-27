@@ -37,6 +37,14 @@ READERS = [  # بالترتيب المطلوب
                              ('نوادر التلاوات', 'RecitationRareSheikhTablaoui')]),
 ]
 
+# قنوات البث المباشر للقرآن الكريم والسنة (بث رسمي مجاني من هيئة الإذاعة والتلفزيون السعودية)، مع روابط احتياطية
+LIVE = [
+    {'name': 'القرآن الكريم - مكة المكرمة', 'url': 'https://win.holol.com/live/quran/playlist.m3u8'},
+    {'name': 'القرآن الكريم - مكة المكرمة (رابط احتياطي)', 'url': 'https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8'},
+    {'name': 'السنة النبوية - المدينة المنورة', 'url': 'https://win.holol.com/live/sunnah/playlist.m3u8'},
+    {'name': 'السنة النبوية - المدينة المنورة (رابط احتياطي)', 'url': 'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8'},
+]
+
 SURAS = ('الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه '
          'الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى '
          'الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة '
@@ -188,5 +196,5 @@ for reader, cols in READERS:
         else: merged.append(c)
     result.append({'name': reader, 'collections': merged})
 
-json.dump({'source': 'Internet Archive (archive.org)', 'readers': result}, open(sys.argv[1] if len(sys.argv) > 1 else 'data/quran.json', 'w', encoding='utf8'),
+json.dump({'source': 'Internet Archive (archive.org)', 'live': LIVE, 'readers': result}, open(sys.argv[1] if len(sys.argv) > 1 else 'data/quran.json', 'w', encoding='utf8'),
           ensure_ascii=False, separators=(',', ':'))
