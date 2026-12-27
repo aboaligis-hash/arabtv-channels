@@ -121,48 +121,8 @@ https://static.france24.com/live/F24_FR_LO_HLS/live_web.m3u8
 #EXTINF:-1 group-title="فرنسية وألمانية وإسبانية",France 24 Español
 https://static.france24.com/live/F24_ES_LO_HLS/live_web.m3u8
 
-# كاميرات حية من مدن العالم (بث يوتيوب رسمي من أصحاب الكاميرات، يُشغَّل بمشغّل يوتيوب)
-#EXTINF:-1 group-title="كاميرات حية حول العالم",نيويورك - تايمز سكوير
-https://www.youtube.com/watch?v=ZxCeWQ3Lcig
-#EXTINF:-1 group-title="كاميرات حية حول العالم",نيويورك - تقاطع تايمز سكوير
-https://www.youtube.com/watch?v=KHy_n-EMWY8
-#EXTINF:-1 group-title="كاميرات حية حول العالم",لندن - شارع آبي رود
-https://www.youtube.com/watch?v=zMCea32gpmg
-#EXTINF:-1 group-title="كاميرات حية حول العالم",لندن - جسر لندن ونهر التايمز
-https://www.youtube.com/watch?v=P-NlDyi02LM
-#EXTINF:-1 group-title="كاميرات حية حول العالم",باريس - برج إيفل
-https://www.youtube.com/watch?v=QI-PPEW2Bgc
-#EXTINF:-1 group-title="كاميرات حية حول العالم",البندقية - جسر ريالتو
-https://www.youtube.com/watch?v=nviU2HYj-Jc
-#EXTINF:-1 group-title="كاميرات حية حول العالم",البندقية - جولة متنقلة
-https://www.youtube.com/watch?v=a1mcaV3Sf9U
-#EXTINF:-1 group-title="كاميرات حية حول العالم",دبلن - أيرلندا
-https://www.youtube.com/watch?v=3nyPER2kzqk
-#EXTINF:-1 group-title="كاميرات حية حول العالم",ألمانيا - كاميرات مدن وجبال
-https://www.youtube.com/watch?v=Li3Dvqlo5uE
-#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - تقاطع شيبويا
-https://www.youtube.com/watch?v=dfVK7ld38Ys
-#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - شيبويا
-https://www.youtube.com/watch?v=5B4LmH4JbnY
-#EXTINF:-1 group-title="كاميرات حية حول العالم",طوكيو - شينجوكو
-https://www.youtube.com/watch?v=ErHJBXTmm2Q
-#EXTINF:-1 group-title="كاميرات حية حول العالم",شلالات نياجرا
-https://www.youtube.com/watch?v=qx7gry390YA
-#EXTINF:-1 group-title="كاميرات حية حول العالم",شلالات نياجرا - منظر ثان
-https://www.youtube.com/watch?v=7gBzLGlJnwk
-#EXTINF:-1 group-title="كاميرات حية حول العالم",جولة حول العالم (earthTV)
-https://www.youtube.com/watch?v=HfgIFGbdGJ0
 
-# مسلسلات مصرية قديمة: بث رسمي مجاني (ماسبيرو - التلفزيون المصري على يوتيوب، وقنوات شاهد المجانية)
-# لقنوات يوتيوب: الرابط الثاني (channel/.../live) احتياطي يبقى صالحاً حتى لو تغيّر رقم البث
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (يوتيوب)
-https://www.youtube.com/watch?v=RpOyP0JmtVs
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو زمان (يوتيوب - احتياطي)
-https://www.youtube.com/channel/UColf1L4k9OVGwzuwNkzEOLg/live
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما
-https://www.youtube.com/watch?v=oEUNOgvim1s
-#EXTINF:-1 group-title="مسلسلات مصرية قديمة",ماسبيرو دراما (رابط احتياطي)
-https://www.youtube.com/channel/UCrIy5XTmRPwZPOlilXDWacA/live
+# مسلسلات مصرية قديمة: بث رسمي مجاني (قنوات شاهد المجانية)
 #EXTINF:-1 tvg-logo="https://i.imgur.com/NIVhISa.png" group-title="مسلسلات مصرية قديمة",MBC مصر دراما
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8
 #EXTINF:-1 group-title="مسلسلات مصرية قديمة",MBC دراما

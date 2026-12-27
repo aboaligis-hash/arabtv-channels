@@ -134,6 +134,7 @@
     var m = line.match(new RegExp(name + '="([^"]*)"'));
     return m ? m[1] : '';
   }
+  var EXTERNAL_RE = /^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|twitch\.tv|facebook\.com|fb\.watch|dailymotion\.com\/video|vimeo\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com)/i;
   function parseM3U(text, extra) {
     var out = [], lines = text.split(/\r?\n/), cur = null, seen = {};
     for (var i = 0; i < lines.length; i++) {
@@ -156,6 +157,8 @@
       } else if (l.indexOf('#EXTVLCOPT:http-referrer=') === 0 && cur) {
         cur.ref = l.split('=').slice(1).join('=');
       } else if (l[0] !== '#' && cur) {
+        // قنوات تُحوَّل لمواقع خارجية (يوتيوب، Twitch، فيسبوك...) لا تُعرض
+        if (EXTERNAL_RE.test(l)) { cur = null; continue; }
         cur.url = l;
         if (!seen[l]) { seen[l] = 1; if (extra) extra(cur); out.push(cur); }
         cur = null;
