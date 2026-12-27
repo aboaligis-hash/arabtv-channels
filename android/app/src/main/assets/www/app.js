@@ -301,7 +301,7 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (['countries', 'favorites', 'movies', 'all', 'search', 'quran'].indexOf(tab) < 0) tab = state.tab = 'countries';   // تبويب محذوف (مثل مكتبة الأفلام)
+    if (['search', 'quran'].indexOf(tab) < 0) tab = state.tab = 'quran';   // التطبيق: القرآن والبحث فقط   // تبويب محذوف (مثل مكتبة الأفلام)
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'search');
     if (tab === 'quran') { chipsEl.classList.add('hidden'); showReaders(); return; }
@@ -1295,7 +1295,7 @@
       toast('تعذّر تحميل القائمة. تأكد من الرابط ومن الاتصال بالإنترنت');
     }).then(function () { btn.disabled = false; btn.textContent = 'إضافة'; });
   }
-  $('lists-btn').addEventListener('click', openLists);
+  if ($('lists-btn')) $('lists-btn').addEventListener('click', openLists);
   $('list-add').addEventListener('click', addList);
   $('list-close').addEventListener('click', closeLists);
 
@@ -1311,24 +1311,18 @@
     if (refreshBtn.className.indexOf('spin') >= 0) return;
     refreshBtn.className += ' spin';
     forceRefresh = true;
-    if (!silent) toast('جارٍ تحديث القنوات...');
+    if (!silent) toast('جارٍ التحديث...');
     var done = function (ok) {
       forceRefresh = false;
       refreshBtn.className = refreshBtn.className.replace(/\s*spin/g, '');
       if (ok) { saveJSON('lastUpdate', Date.now()); showLast(); }
       if (!silent) toast(ok ? 'تم التحديث ✓' : 'تعذّر التحديث، تحقق من الإنترنت');
     };
-    // جلب أحدث نسخة من كل القوائم الأساسية، ثم إعادة عرض الشاشة الحالية
-    Promise.all([getPlaylist('@featured'), getPlaylist('index.m3u'), getPlaylist('categories/movies.m3u'), getPlaylist('@freetv')].concat(userLists.map(function (l) { return getPlaylist('user:' + l.url); })).map(function (p) {
-      return p.then(function () { return true; }, function () { return false; });
-    })).then(function (r) {
-      var ok = r.indexOf(true) >= 0;
-      forceRefresh = true;   // لإعادة جلب قائمة الدولة المفتوحة أيضاً
-      if (state.tab === 'countries' && state.country) showCountry(state.country, titleEl.textContent);
-      else if (state.tab === 'movies') showMovies(true);
-      else if (state.tab === 'all') showAll();
-      else if (state.tab === 'favorites') showFavorites(true);
-      setTimeout(function () { done(ok); }, 1500);
+    // جلب أحدث فهرس للتلاوات ثم إعادة عرض الشاشة الحالية
+    qr.data = null;
+    loadQuran().then(function () { return true; }, function () { return false; }).then(function (ok) {
+      if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else showReader(qr.reader); }
+      setTimeout(function () { done(ok); }, 800);
     });
     if (isNative && Android.checkUpdate && !silent) Android.checkUpdate();   // والتحقق من إصدار جديد للتطبيق
   }
@@ -1356,16 +1350,12 @@
   };
 
   // تحديث القوائم تلقائياً إن بقي التطبيق مفتوحاً لفترة طويلة
-  setInterval(function () {
-    if ($('player').classList.contains('hidden') && state.view === 'channels') {
-      if (state.tab === 'all') showAll(); else if (state.tab === 'movies') showMovies(true); else if (state.country) showCountry(state.country, titleEl.textContent);
-    }
-  }, REFRESH_MS + 60000);
+
 
   // تسجيل Service Worker لنسخة الويب (يعمل دون اتصال)
   if (!isNative && 'serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
-  setTab(loadJSON('tab', 'countries'));
+  setTab(loadJSON('tab', 'quran'));
 })();
