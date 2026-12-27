@@ -116,7 +116,11 @@
     var urls = path === '@featured' ? FEATURED : path === '@freetv' ? FREETV : path.indexOf('user:') === 0 ? [userUrl(path.slice(5))] : MIRRORS.map(function (m) { return m + path; });
     return cacheGet(path).then(function (c) {
       var fresh = function () {
-        return fetchFirst(urls).then(function (t) { cachePut(path, t); return t; });
+        // زر التحديث: نتجاوز النسخ المؤقتة في خوادم GitHub (تبقى حتى 5 دقائق بعد أي تعديل)
+        var list = forceRefresh ? urls.map(function (u) {
+          return /^https?:/.test(u) && u.indexOf('/proxy?') < 0 ? u + (u.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now() : u;
+        }) : urls;
+        return fetchFirst(list).then(function (t) { cachePut(path, t); return t; });
       };
       if (forceRefresh) return fresh().catch(function (e) { if (c && c.text) return c.text; throw e; });
       if (c && c.text) {
@@ -158,7 +162,7 @@
         cur.ref = l.split('=').slice(1).join('=');
       } else if (l[0] !== '#' && cur) {
         // قنوات تُحوَّل لمواقع خارجية (يوتيوب، Twitch، فيسبوك...) لا تُعرض
-        if (EXTERNAL_RE.test(l)) { cur = null; continue; }
+        if (EXTERNAL_RE.test(l) || /^unavailable:/i.test(l)) { cur = null; continue; }
         cur.url = l;
         if (!seen[l]) { seen[l] = 1; if (extra) extra(cur); out.push(cur); }
         cur = null;
