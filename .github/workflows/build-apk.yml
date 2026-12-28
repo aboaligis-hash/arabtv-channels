@@ -51,6 +51,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${GITHUB_RUN_NUMBER}" QanawatiWorld.apk \
-            --title "قنواتي العالمية 1.${GITHUB_RUN_NUMBER}" \
+            --title "حقيبة المؤمن 1.${GITHUB_RUN_NUMBER}" \
             --notes "رابط التنزيل الثابت لآخر إصدار: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/QanawatiWorld.apk" \
             --target "${GITHUB_SHA}" --latest

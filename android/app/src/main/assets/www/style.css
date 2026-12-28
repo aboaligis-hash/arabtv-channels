@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   padding:1rem 2rem .4rem;-webkit-flex:none;flex:none}
 .brand{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:1.35rem;white-space:nowrap}
 .brand-logo{width:2.2rem;height:2.2rem;margin-left:.6rem}
-.brand b{color:#ff5a4a}
+.brand b{color:#e8c16a}
 .tabs{display:-webkit-flex;display:flex;background:rgba(255,255,255,.06);padding:.3rem;border-radius:2rem}
 .tab{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
   padding:.55rem 1.3rem;margin:0 .15rem;border-radius:2rem;font-size:1.05rem;font-weight:bold;color:#9aa3bd;white-space:nowrap;
