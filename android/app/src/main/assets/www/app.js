@@ -213,7 +213,7 @@
     return d;
   }
   function makeCard(item, idx) {
-    if (item.kind === 'section') {
+    if (item.kind === 'section' || item.kind === 'sub') {
       var row = document.createElement('button');
       row.className = 'card section-row focusable';
       row.dataset.idx = idx;
@@ -311,17 +311,15 @@
     searchEl.value = '';
     saveJSON('tab', tab);
     if (['home', 'search', 'quran', 'qvideo', 'lessons', 'qlive'].indexOf(tab) < 0) tab = state.tab = 'home';
-    grid.classList.toggle('home', tab === 'home');
+    grid.classList.toggle('home', tab === 'home'); document.body.classList.remove('at-subs');
     document.body.classList.toggle('at-home', tab === 'home');
     if (tab === 'home') { chipsEl.classList.add('hidden'); showHome(); return; }
     // الأقسام: زر الرجوع ظاهر دائماً للعودة للرئيسية
     setTimeout(function () { backBtn.classList.remove('hidden'); }, 0);
-    if (tab === 'qlive') { state.tab = 'quran'; chipsEl.classList.add('hidden'); loading('جارٍ التحميل...'); loadQuran().then(showQuranLive).catch(function () { offline(function () { setTab('qlive'); }); }); return; }   // التطبيق: القرآن والمرئيات والدروس والبحث   // تبويب محذوف (مثل مكتبة الأفلام)
+    if (SUB_TABS.indexOf(tab) >= 0) { showSubs(tab); return; }   // التطبيق: القرآن والمرئيات والدروس والبحث   // تبويب محذوف (مثل مكتبة الأفلام)
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'search');
-    if (tab === 'quran') { chipsEl.classList.add('hidden'); showReaders(); return; }
-    if (tab === 'qvideo') { chipsEl.classList.add('hidden'); showVReaders(); return; }
-    if (tab === 'lessons') { chipsEl.classList.add('hidden'); showSheikhs(); return; }
+
     if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else if (tab === 'search') showSearch(); else showAll();
   }
 
@@ -422,7 +420,7 @@
   // YouTube (عبر خوادم Invidious/Piped الوسيطة، بلا مفتاح) + Dailymotion + PeerTube + Internet Archive
   // النتائج تُشغَّل داخل التطبيق؛ X وإنستغرام وتيك توك وفيسبوك وGoogle تُفتح صفحات بحثها داخل التطبيق.
   var VS_SOURCES = [
-    ['youtube', 'YouTube'], ['dailymotion', 'Dailymotion'], ['archive', 'Internet Archive'], ['peertube', 'PeerTube']
+    ['library', 'مكتبة التطبيق'], ['youtube', 'YouTube'], ['dailymotion', 'Dailymotion'], ['archive', 'Internet Archive'], ['peertube', 'PeerTube']
   ];
   var VS_EXTERNAL = [
     ['x', 'X', function (q) { return 'https://x.com/search?q=' + encodeURIComponent(q) + '&f=video'; }],
@@ -600,7 +598,32 @@
         });
       });
   }
-  var VS_FN = { youtube: searchYouTube, dailymotion: searchDailymotion, peertube: searchPeerTube, archive: searchArchive };
+  // البحث مقصور على القرآن الكريم والدروس والخطب
+  var RELIGIOUS = /قران|قرءان|سوره|سور |تلاو|ترتيل|تجويد|ايه|ايات|مصحف|المقرئ|القارئ|قارئ|الشيخ|شيخ|خطب|خطيب|درس|دروس|محاضر|تفسير|حديث|السنه|النبوي|فقه|سيره|موعظ|مواعظ|ذكر|اذكار|دعاء|رقيه|فتاوي|فتوي|اسلام|ايمان|الصلاه|رمضان|الحج|العقيده|الانبياء|الصحابه|quran|koran|surah|surat|tilawa|recitation|khutba|khutbah|sermon|lecture|tafsir|hadith|islam|sheikh|shaykh/;
+  function isReligious(it) { return RELIGIOUS.test(norm(it.title + ' ' + (it.by || ''))); }
+  /** البحث في مكتبة التطبيق نفسها (التلاوات + الدروس) */
+  function searchLibrary(q) {
+    return Promise.all([loadQuran(), loadLessons()]).then(function () {
+      var words = norm(q).split(/\s+/).filter(Boolean), out = [];
+      var scan = function (people, logo, kind) {
+        people.forEach(function (r) {
+          r.collections.forEach(function (c) {
+            c.tracks.forEach(function (t) {
+              if (out.length >= 80) return;
+              var hay = norm('الشيخ ' + r.name + ' ' + c.name + ' ' + t.t);
+              if (!words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
+              out.push({ kind: 'channel', lib: true, title: t.t, logo: logo, badge: kind, sub: 'الشيخ ' + r.name + ' • ' + fmtDur(t.d),
+                         ch: { name: t.t, url: t.u, logo: '', group: 'الشيخ ' + r.name + ' • ' + c.name, vod: true } });
+            });
+          });
+        });
+      };
+      scan(qr.data.readers, 'quran.svg', 'تلاوة');
+      lsCats().forEach(function (c) { scan(c.readers, 'lessons.svg', 'درس'); });
+      return out;
+    });
+  }
+  var VS_FN = { library: searchLibrary, youtube: searchYouTube, dailymotion: searchDailymotion, peertube: searchPeerTube, archive: searchArchive };
 
   function vsRenderChips() {
     chipsEl.innerHTML = '';
@@ -615,7 +638,6 @@
       var n = vs.results[s[0]], err = vs.errors[s[0]];
       add(s[0], s[1] + (vs.q ? ' <small>' + (err ? '✕' : n ? n.length : '…') + '</small>' : ''));
     });
-    VS_EXTERNAL.forEach(function (s) { add('ext:' + s[0], s[1] + ' ↗', 'ext'); });
   }
   function vsShow(keep) {
     var keys = vs.filter === 'all' ? VS_SOURCES.map(function (s) { return s[0]; }) : [vs.filter];
@@ -625,7 +647,7 @@
     while (left) {
       left = false;
       keys.forEach(function (k) {
-        var l = vs.results[k] || [], n = k === 'youtube' && keys.length > 1 ? 2 : 1;
+        var l = vs.results[k] || [], n = k === 'library' ? 1e9 : k === 'youtube' && keys.length > 1 ? 2 : 1;   // نتائج المكتبة أولاً
         for (var j = 0; j < n && pos[k] < l.length; j++) out.push(l[pos[k]++]);
         if (pos[k] < l.length) left = true;
       });
@@ -633,11 +655,11 @@
     state.source = out; state.items = out; state.rendered = 0;
     grid.innerHTML = ''; hideStatus();
     countEl.textContent = out.length ? '(' + out.length + ')' : '';
-    if (!vs.q) showStatus('اكتب ما تبحث عنه في مربع البحث بالأعلى ثم اضغط OK<br><small>يبحث في YouTube و Dailymotion و PeerTube و Internet Archive معاً.<br>' +
-                          'أزرار X و Instagram و TikTok و Facebook و Google ↗ تفتح البحث في مواقعها داخل التطبيق.</small>');
+    if (!vs.q) showStatus('اكتب ما تبحث عنه في مربع البحث بالأعلى ثم اضغط OK<br><small>البحث مخصص للقرآن الكريم والدروس والخطب: في مكتبة التطبيق أولاً، ثم YouTube و Dailymotion و Internet Archive و PeerTube.<br>' +
+                          'مثال: سورة يوسف عبد الباسط • خطبة كشك عن الوالدين • قصص الأنبياء</small>');
     else if (!out.length) {
       var pending = VS_SOURCES.some(function (s) { return !vs.results[s[0]] && !vs.errors[s[0]]; });
-      showStatus(pending ? '<div class="spinner"></div>جارٍ البحث في المنصات...' : 'لا توجد نتائج. جرّبي كلمات أخرى أو منصة أخرى ↗');
+      showStatus(pending ? '<div class="spinner"></div>جارٍ البحث...' : 'لا توجد نتائج من التلاوات أو الدروس والخطب. جرّب كلمات أخرى');
     }
     renderMore(keep ? (state.lastFocus[viewKey()] || 0) + 1 : 0);
   }
@@ -649,7 +671,7 @@
     VS_SOURCES.forEach(function (s) {
       VS_FN[s[0]](q).then(function (list) {
         if (token !== vs.token) return;
-        vs.results[s[0]] = list;
+        vs.results[s[0]] = s[0] === 'library' ? list : list.filter(isReligious);
       }).catch(function () {
         if (token !== vs.token) return;
         vs.errors[s[0]] = 1; vs.results[s[0]] = [];
@@ -672,8 +694,8 @@
   function showSearch() {
     state.view = 'channels'; state.country = null;
     backBtn.classList.add('hidden');
-    titleEl.textContent = 'بحث الفيديو';
-    searchEl.placeholder = 'ابحث عن فيديو في يوتيوب والمنصات...';
+    titleEl.textContent = 'البحث في القرآن والخطب';
+    searchEl.placeholder = 'ابحث عن تلاوة أو خطبة أو درس...';
     searchEl.value = vs.q || loadJSON('vsLast', '') || '';
     vsRenderChips(); vsShow(false);
     if (!vs.q) setTimeout(function () { searchEl.focus(); }, 50);
@@ -699,14 +721,13 @@
   function readerCount(r) { return r.collections.reduce(function (n, c) { return n + c.tracks.length; }, 0); }
   function showReaders(keepFocus) {
     state.view = 'readers'; state.country = null;
-    backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
-    titleEl.textContent = 'القرآن الكريم';
+    backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = 'تلاوات نادرة';
     searchEl.placeholder = 'ابحث عن قارئ...';
     if (!qr.data) loading('جارٍ تحميل التلاوات...');
     loadQuran().then(function (d) {
       if (state.tab !== 'quran' || state.view !== 'readers') return;
       var cards = [];
-      if (d.live && d.live.length) cards.push({ kind: 'qlive', title: 'قنوات البث المباشر', sub: 'القرآن الكريم • السنة النبوية', logo: 'quran.svg', badge: 'مباشر' });
       setItems(cards.concat(d.readers.map(function (r, i) {
         return { kind: 'reader', idx: i, title: 'الشيخ ' + r.name, sub: readerCount(r) + ' تلاوة', logo: 'quran.svg' };
       })), keepFocus);
@@ -714,12 +735,14 @@
     }).catch(function () { offline(showReaders); });
   }
   /** قنوات القرآن الكريم والسنة النبوية (بث مباشر) */
-  function showQuranLive() {
+  function showQuranLive(filter) {
+    if (typeof filter === 'string') qr.liveFilter = filter;
+    var f = qr.liveFilter || '';
     state.view = 'channels'; state.country = 'qlive';
     backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
-    titleEl.textContent = 'قنوات البث المباشر';
+    titleEl.textContent = f === 'السنة' ? 'قنوات السنة النبوية' : f ? 'قنوات القرآن الكريم' : 'قنوات البث المباشر';
     searchEl.value = ''; searchEl.placeholder = 'ابحث عن قناة...';
-    setItems(qr.data.live.map(function (c) {
+    setItems(qr.data.live.filter(function (c) { return !f || c.name.indexOf(f) >= 0; }).map(function (c) {
       return { kind: 'channel', title: c.name, logo: 'quran.svg', sub: 'بث مباشر', ch: { name: c.name, url: c.url, logo: '', group: 'بث مباشر' } };
     }), false);
     focusGrid(false);
@@ -760,7 +783,10 @@
   }
 
   // ===================== مرئيات القراء (فيديو من يوتيوب) =====================
-  var qv = { reader: 0, filter: 'all', results: {}, token: 0 };
+  var qv = { reader: 0, filter: 'all', results: {}, token: 0, mode: 'quran', key: '' };
+  var QV_LESSON_QUERIES = ['الشيخ {n} محاضرة', 'الشيخ {n} خطبة الجمعة', 'الشيخ {n} درس'];
+  function qvPeople() { return qv.mode === 'lessons' ? ls.data.readers : qr.data.readers; }
+  function qvCacheKey(i) { return (qv.mode === 'lessons' ? 'qvl_' : 'qv2_') + i; }
   // نبحث عن التسجيلات المصوّرة فعلاً (الشيخ يظهر وهو يتلو)، لا الصوت مع صورة ثابتة
   var QV_QUERIES = ['الشيخ {n} بالصوت والصورة', 'الشيخ {n} ماسبيرو زمان', 'الشيخ {n} تسجيل تلفزيوني نادر', 'الشيخ {n} فيديو نادر'];
   var QV_REAL = /صوت\s*و\s*صور|بالصوت والصور|فيديو|فديو|مرئي|مرئيه|تلفزيون|تليفزيون|ماسبيرو|مصور(?!ه? ?ثابت)|بالصوره|video|tv/i;
@@ -773,14 +799,15 @@
   }
   function showVReaders(keepFocus) {
     state.view = 'readers'; state.country = null;
-    backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
-    titleEl.textContent = 'مرئيات القراء';
-    searchEl.placeholder = 'ابحث عن قارئ...';
-    if (!qr.data) loading('جارٍ التحميل...');
-    loadQuran().then(function (d) {
+    backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
+    var lessons = qv.mode === 'lessons';
+    titleEl.textContent = lessons ? 'دروس وخطب مرئية' : 'تلاوات مرئية';
+    searchEl.placeholder = 'ابحث عن شيخ...';
+    if (!qr.data || !ls.data) loading('جارٍ التحميل...');
+    Promise.all([loadQuran(), loadLessons()]).then(function () {
       if (state.tab !== 'qvideo' || state.view !== 'readers') return;
-      setItems(d.readers.map(function (r, i) {
-        return { kind: 'vreader', idx: i, title: 'الشيخ ' + r.name, sub: 'تسجيلات مصوّرة', logo: 'quran.svg', badge: 'فيديو' };
+      setItems(qvPeople().map(function (r, i) {
+        return { kind: 'vreader', idx: i, title: 'الشيخ ' + r.name, sub: lessons ? 'محاضرات وخطب مصوّرة' : 'تسجيلات مصوّرة', logo: lessons ? 'lessons.svg' : 'quran.svg', badge: 'فيديو' };
       }), keepFocus);
       focusGrid(keepFocus);
     }).catch(function () { offline(showVReaders); });
@@ -792,37 +819,39 @@
     return keys.some(function (k) { return t.indexOf(k) >= 0; });
   }
   function showVReader(i) {
-    var r = qr.data.readers[i];
-    qv.reader = i; qv.filter = 'all';
-    state.view = 'channels'; state.country = 'qv' + i;
+    var r = qvPeople()[i], lessons = qv.mode === 'lessons', key = qvCacheKey(i), here = 'qv' + key;
+    qv.reader = i; qv.filter = 'all'; qv.key = key;
+    state.view = 'channels'; state.country = here;
     backBtn.classList.remove('hidden');
-    titleEl.textContent = 'الشيخ ' + r.name + ' - مرئيات';
+    titleEl.textContent = 'الشيخ ' + r.name + (lessons ? ' - دروس وخطب مرئية' : ' - تلاوات مرئية');
     searchEl.value = ''; searchEl.placeholder = 'ابحث في النتائج...';
-    var cached = qv.results[i] || (function () { var c = loadJSON('qv2_' + i, null); return c && Date.now() - c.t < 12 * 3600 * 1000 ? c.items : null; })();
-    if (cached) { qv.results[i] = cached; qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false); return; }
+    var cached = qv.results[key] || (function () { var c = loadJSON(key, null); return c && Date.now() - c.t < 12 * 3600 * 1000 ? c.items : null; })();
+    if (cached) { qv.results[key] = cached; qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false); return; }
     chipsEl.classList.add('hidden');
-    loading('جارٍ البحث عن تلاوات الشيخ ' + r.name + ' المرئية...');
+    loading('جارٍ البحث عن ' + (lessons ? 'دروس وخطب' : 'تلاوات') + ' الشيخ ' + r.name + ' المرئية...');
     var token = ++qv.token;
-    Promise.all(QV_QUERIES.map(function (q) {
+    Promise.all((lessons ? QV_LESSON_QUERIES : QV_QUERIES).map(function (q) {
       return searchYouTube(q.replace('{n}', r.name)).catch(function () { return []; });
     })).then(function (lists) {
       if (token !== qv.token) return;
       var seen = {}, items = [];
       [].concat.apply([], lists).forEach(function (it) {
-        if (seen[it.ch.url] || !aboutReader(it.title, r.name) || !isRealVideo(it)) return;
+        if (seen[it.ch.url] || !aboutReader(it.title, r.name)) return;
+        // التلاوات: تسجيلات مصوّرة فقط • الدروس: نستبعد الصوتيات والصور الثابتة
+        if (lessons ? (QV_STATIC.test(norm(it.title)) || QV_STATIC.test(it.title)) : !isRealVideo(it)) return;
         seen[it.ch.url] = 1; items.push(it);
       });
       // قوائم التشغيل أولاً ثم الفيديوهات
       items.sort(function (a, b) { return (b.badge === 'قائمة تشغيل') - (a.badge === 'قائمة تشغيل'); });
-      qv.results[i] = items;
-      saveJSON('qv2_' + i, { t: Date.now(), items: items });
-      if (state.tab !== 'qvideo' || state.country !== 'qv' + i) return;
-      if (!items.length) { grid.innerHTML = ''; showStatus('لم أجد تسجيلات مصوّرة للشيخ ' + r.name + ' الآن<br><small>بعض المشايخ لم تُسجَّل لهم تلاوات بالفيديو، أو جرّب زر التحديث 🔄 بعد قليل</small>'); return; }
+      qv.results[key] = items;
+      saveJSON(key, { t: Date.now(), items: items });
+      if (state.tab !== 'qvideo' || state.country !== here) return;
+      if (!items.length) { grid.innerHTML = ''; showStatus('لم أجد تسجيلات مصوّرة للشيخ ' + r.name + ' الآن<br><small>بعض المشايخ لم تُسجَّل لهم مقاطع بالفيديو، أو جرّب زر التحديث 🔄 بعد قليل</small>'); return; }
       qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false);
     });
   }
   function qvRenderChips() {
-    var all = qv.results[qv.reader] || [];
+    var all = qv.results[qv.key] || [];
     var nl = all.filter(function (x) { return x.badge === 'قائمة تشغيل'; }).length;
     chipsEl.innerHTML = '';
     [['all', 'الكل', all.length], ['lists', 'قوائم تشغيل', nl], ['videos', 'فيديوهات', all.length - nl]].forEach(function (c) {
@@ -834,7 +863,7 @@
     });
   }
   function qvShow(keep) {
-    var all = qv.results[qv.reader] || [];
+    var all = qv.results[qv.key] || [];
     setItems(all.filter(function (x) {
       return qv.filter === 'all' || (qv.filter === 'lists') === (x.badge === 'قائمة تشغيل');
     }), keep);
@@ -843,7 +872,9 @@
 
   // ===================== الدروس والخطب (صوت) =====================
   // الفهرس: data/lessons.json في مستودعك (يُبنى بـ tools/build_lessons.py من مكتبة Internet Archive) + نسخة مضمّنة
-  var ls = { data: null, sheikh: 0, col: -1 };
+  var ls = { data: null, sheikh: 0, col: -1, cat: 0 };
+  function lsCats() { return ls.data.categories || [{ name: 'خطب ومحاضرات', icon: 'lessons', readers: ls.data.readers }]; }
+  function lsReaders() { return (lsCats()[ls.cat] || lsCats()[0]).readers; }
   function loadLessons() {
     if (ls.data) return Promise.resolve(ls.data);
     return fetch(viaRepoSafe(OWN_REPO + 'data/lessons.json?t=' + Date.now()), { cache: 'no-cache' })
@@ -854,14 +885,15 @@
   function viaRepoSafe(u) { return typeof viaRepo === 'function' ? viaRepo(u) : u; }
   function showSheikhs(keepFocus) {
     state.view = 'readers'; state.country = null;
-    backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
-    titleEl.textContent = 'الدروس والخطب';
+    backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = ls.data ? (lsCats()[ls.cat] || lsCats()[0]).name : 'الدروس والخطب';
     searchEl.placeholder = 'ابحث عن شيخ...';
     if (!ls.data) loading('جارٍ تحميل الدروس...');
     loadLessons().then(function (d) {
       if (state.tab !== 'lessons' || state.view !== 'readers') return;
-      setItems(d.readers.map(function (r, i) {
-        return { kind: 'sheikh', idx: i, title: 'الشيخ ' + r.name, sub: readerCount(r) + ' درس وخطبة', logo: 'lessons.svg' };
+      titleEl.textContent = (lsCats()[ls.cat] || lsCats()[0]).name;
+      setItems(lsReaders().map(function (r, i) {
+        return { kind: 'sheikh', idx: i, title: 'الشيخ ' + r.name, sub: readerCount(r) + ' مادة صوتية', logo: 'lessons.svg' };
       }), keepFocus);
       focusGrid(keepFocus);
     }).catch(function () { offline(showSheikhs); });
@@ -870,13 +902,13 @@
     ls.sheikh = i; ls.col = -1;
     state.view = 'channels'; state.country = 'ls' + i;
     backBtn.classList.remove('hidden');
-    titleEl.textContent = 'الشيخ ' + ls.data.readers[i].name;
+    titleEl.textContent = 'الشيخ ' + lsReaders()[i].name;
     searchEl.value = ''; searchEl.placeholder = 'ابحث عن درس أو خطبة...';
     lsRenderChips(); chipsEl.classList.remove('hidden');
     lsShowTracks(false);
   }
   function lsRenderChips() {
-    var r = ls.data.readers[ls.sheikh];
+    var r = lsReaders()[ls.sheikh];
     chipsEl.innerHTML = '';
     var add = function (key, label, n) {
       var b = document.createElement('button');
@@ -889,7 +921,7 @@
     if (r.collections.length === 1) ls.col = 0;
   }
   function lsShowTracks(keep) {
-    var r = ls.data.readers[ls.sheikh];
+    var r = lsReaders()[ls.sheikh];
     var cols = ls.col < 0 ? r.collections : [r.collections[ls.col]];
     var items = [];
     cols.forEach(function (c) {
@@ -901,6 +933,46 @@
     setItems(items, keep);
     focusGrid(keep);
   }
+
+  // ===================== الأقسام الفرعية =====================
+  // لإضافة قسم فرعي جديد: أضف عنصراً في subsFor (أو سطراً في CATEGORIES في tools/build_lessons.py للدروس)
+  var SUB_TABS = ['qlive', 'quran', 'qvideo', 'lessons'];
+  var SUB_TITLES = { qlive: 'البث المباشر', quran: 'التلاوات', qvideo: 'المرئيات', lessons: 'الدروس والخطب' };
+  function sheikhs(n) { return n === 1 ? 'شيخ واحد' : n === 2 ? 'شيخان' : n <= 10 ? n.toLocaleString('ar') + ' مشايخ' : n.toLocaleString('ar') + ' شيخاً'; }
+  function subsFor(tab) {
+    var fmt = function (n) { return n.toLocaleString('ar'); };
+    var q = qr.data, l = ls.data, S = function (icon, title, sub, go) { return { kind: 'sub', icon: icon, title: title, sub: sub, go: go }; };
+    if (tab === 'qlive') return [
+      S('live', 'قنوات القرآن الكريم', 'بث مباشر من المسجد الحرام بمكة المكرمة', function () { showQuranLive('القرآن'); }),
+      S('sunnah', 'قنوات السنة النبوية', 'بث مباشر من المسجد النبوي بالمدينة المنورة', function () { showQuranLive('السنة'); })
+    ];
+    if (tab === 'quran') return [
+      S('quran', 'تلاوات نادرة', sheikhs(q.readers.length) + ' • ' + fmt(q.readers.reduce(function (n, r) { return n + readerCount(r); }, 0)) + ' تلاوة من الحفلات والتسجيلات الإذاعية', function () { showReaders(); })
+    ];
+    if (tab === 'qvideo') return [
+      S('video', 'تلاوات مرئية', 'تسجيلات مصوّرة لـ ' + sheikhs(q.readers.length) + ' وهم يتلون القرآن الكريم', function () { qv.mode = 'quran'; showVReaders(); }),
+      S('vlessons', 'دروس وخطب مرئية', 'محاضرات وخطب مصوّرة لـ ' + sheikhs(l.readers.length), function () { qv.mode = 'lessons'; showVReaders(); })
+    ];
+    if (tab === 'lessons') return lsCats().map(function (c, k) {
+      var n = c.readers.reduce(function (a, r) { return a + readerCount(r); }, 0);
+      return S(c.icon || 'lessons', c.name, sheikhs(c.readers.length) + ' • ' + fmt(n) + ' مادة صوتية', function () { ls.cat = k; showSheikhs(); });
+    });
+    return [];
+  }
+  function showSubs(tab) {
+    state.tab = tab; state.view = 'subs'; state.country = null;
+    grid.classList.add('home'); document.body.classList.add('at-subs');
+    backBtn.classList.remove('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = SUB_TITLES[tab]; countEl.textContent = '';
+    searchEl.value = '';
+    if (!qr.data || !ls.data) loading('جارٍ التحميل...');
+    Promise.all([loadQuran(), loadLessons()]).then(function () {
+      if (state.tab !== tab || state.view !== 'subs') return;
+      setItems(subsFor(tab), true);
+      focusGrid(true);
+    }).catch(function () { offline(function () { showSubs(tab); }); });
+  }
+  function leaveSubs() { grid.classList.remove('home'); document.body.classList.remove('at-subs'); }
 
   // ===================== الصفحة الرئيسية =====================
   function todayText() {
@@ -916,14 +988,15 @@
     countEl.textContent = '';
     var q = qr.data, l = ls.data;
     var nTil = q ? q.readers.reduce(function (n, r) { return n + readerCount(r); }, 0) : 0;
-    var nLes = l ? l.readers.reduce(function (n, r) { return n + readerCount(r); }, 0) : 0;
+    var nLes = 0, nSh = {};
+    if (l) (l.categories || [{ readers: l.readers }]).forEach(function (c) { c.readers.forEach(function (r) { nSh[r.name] = 1; nLes += readerCount(r); }); });
     var fmt = function (n) { return n.toLocaleString('ar'); };
     setItems([
       { kind: 'section', key: 'qlive', icon: 'live', title: 'البث المباشر', sub: 'قناة القرآن الكريم من مكة المكرمة • قناة السنة النبوية من المدينة المنورة' },
       { kind: 'section', key: 'quran', icon: 'quran', title: 'التلاوات', sub: q ? fmt(q.readers.length) + ' شيخاً • ' + fmt(nTil) + ' تلاوة من الحفلات والتسجيلات النادرة' : 'تلاوات صوتية لكبار القراء' },
       { kind: 'section', key: 'qvideo', icon: 'video', title: 'المرئيات', sub: 'تسجيلات مصوّرة للمشايخ وهم يتلون القرآن الكريم' },
-      { kind: 'section', key: 'lessons', icon: 'lessons', title: 'الدروس والخطب', sub: l ? fmt(l.readers.length) + ' مشايخ • ' + fmt(nLes) + ' درس وخطبة ومحاضرة' : 'دروس وخطب ومحاضرات صوتية' },
-      { kind: 'section', key: 'search', icon: 'search', title: 'البحث', sub: 'ابحث عن أي مقطع في يوتيوب ومنصات الفيديو' }
+      { kind: 'section', key: 'lessons', icon: 'lessons', title: 'الدروس والخطب', sub: l ? sheikhs(Object.keys(nSh).length) + ' • ' + fmt(nLes) + ' درس وخطبة ومحاضرة' : 'دروس وخطب ومحاضرات صوتية' },
+      { kind: 'section', key: 'search', icon: 'search', title: 'البحث', sub: 'ابحث عن تلاوة أو خطبة أو درس في مكتبة التطبيق ويوتيوب' }
     ], true);
     focusGrid(true);
     // تحديث الأعداد بعد تحميل الفهارس
@@ -1163,11 +1236,16 @@
     var it = state.items[idx]; if (!it) return;
     state.lastFocus[viewKey()] = idx;
     if (it.kind === 'section') { state.lastFocus['home::'] = idx; return setTab(it.key); }
+    if (it.kind === 'sub') { leaveSubs(); return it.go(); }
     if (it.kind === 'country') return showCountry(it.code, it.title);
     if (it.kind === 'reader') return showReader(it.idx);
     if (it.kind === 'qlive') return showQuranLive();
     if (it.kind === 'vreader') return showVReader(it.idx);
     if (it.kind === 'sheikh') return showSheikh(it.idx);
+    if (state.tab === 'search' && it.lib) {
+      var libs = state.items.filter(function (x) { return x.lib; });
+      return play(libs.map(function (x) { return x.ch; }), libs.indexOf(it));
+    }
     if (state.tab === 'search') {
       var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
       if (n !== null) {
@@ -1198,7 +1276,8 @@
     if (!$('player').classList.contains('hidden')) { closeWebPlayer(); return true; }
     if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; if (state.tab !== 'search') applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
-    if (state.country === 'qlive') { setTab('home'); return true; }   // البث المباشر فُتح من الرئيسية مباشرة
+    if (state.country === 'qlive') { showSubs('qlive'); return true; }
+    if (state.view === 'readers' && SUB_TABS.indexOf(state.tab) >= 0) { searchEl.value = ''; showSubs(state.tab); return true; }
     if (state.tab === 'quran' && state.view === 'channels') { searchEl.value = ''; showReaders(true); return true; }
     if (state.tab === 'qvideo' && state.view === 'channels') { searchEl.value = ''; showVReaders(true); return true; }
     if (state.tab === 'lessons' && state.view === 'channels') { searchEl.value = ''; showSheikhs(true); return true; }
@@ -1540,9 +1619,13 @@
     // جلب أحدث فهرس للتلاوات ثم إعادة عرض الشاشة الحالية
     qr.data = null;
     loadQuran().then(function () { return true; }, function () { return false; }).then(function (ok) {
-      if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else if (state.country === 'qlive') showQuranLive(); else showReader(qr.reader); }
-      if (state.tab === 'lessons') { ls.data = null; loadLessons().then(function () { if (state.tab !== 'lessons') return; if (state.view === 'readers') showSheikhs(true); else showSheikh(ls.sheikh); }).catch(function () {}); }
-      if (state.tab === 'qvideo' && state.view === 'channels') { delete qv.results[qv.reader]; saveJSON('qv2_' + qv.reader, null); showVReader(qv.reader); }
+      var v = state.view;
+      if (v === 'home') showHome();
+      else if (v === 'subs') { ls.data = null; showSubs(state.tab); }
+      else if (state.tab === 'qlive') showQuranLive();
+      else if (state.tab === 'quran') { if (v === 'readers') showReaders(true); else showReader(qr.reader); }
+      else if (state.tab === 'lessons') { ls.data = null; loadLessons().then(function () { if (state.tab !== 'lessons') return; if (state.view === 'readers') showSheikhs(true); else showSheikh(ls.sheikh); }).catch(function () {}); }
+      else if (state.tab === 'qvideo' && v === 'channels') { delete qv.results[qv.key]; saveJSON(qv.key, null); showVReader(qv.reader); }
       setTimeout(function () { done(ok); }, 800);
     });
     if (isNative && Android.checkUpdate && !silent) Android.checkUpdate();   // والتحقق من إصدار جديد للتطبيق

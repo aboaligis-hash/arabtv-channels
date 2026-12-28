@@ -209,3 +209,5 @@ body.at-home .title{font-size:1.05rem;font-weight:normal;color:#aab3cc}
   .section-row .sec-text b{font-size:1.1rem}
   .section-row .sec-text small{white-space:normal;font-size:.78rem;line-height:1.4;max-height:2.8em}
 }
+
+body.at-subs .search,body.at-subs .count{display:none!important}

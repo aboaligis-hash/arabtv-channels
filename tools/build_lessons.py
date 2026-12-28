@@ -9,6 +9,15 @@ SHEIKHS = [  # بالترتيب المطلوب: (الاسم، [(اسم القا�
     ('عبد الحميد كشك', [('خطب ودروس', 'Keshik_uP_bY_mUSLEm')]),
     ('محمد صالح المنجد', [('دروس ومحاضرات', 'Mohammed_saleh_munajjid_mp3', None, 'M-Saleh_Al-Mounajid_901_Lectures_Mp3_up-by-muslem')]),
 ]
+STORIES = [
+    ('عبد الحميد كشك', [('قصص الأنبياء', 'StoriesOfTheProphets-mp3')]),
+    ('محمد صالح المنجد', [('سلسلة قصص القرآن', 'Qasas_Al_Quran')]),
+]
+# الأقسام الفرعية لقسم «الدروس والخطب» (لإضافة قسم جديد: أضف سطراً هنا)
+CATEGORIES = [
+    ('خطب ومحاضرات', 'lessons', SHEIKHS),
+    ('قصص الأنبياء والقرآن', 'stories', STORIES),
+]
 
 def meta(ident):
     out = subprocess.run(['curl', '-s', '-m', '180', 'https://archive.org/metadata/' + urllib.parse.quote(ident)],
@@ -47,35 +56,44 @@ def secs(v):
 def natural(t):  # ترتيب طبيعي: «[2]» قبل «[10]»
     return [int(p) if p.isdigit() else p for p in re.split(r'(\d+)', t)]
 
-result = []
-for sheikh, cols in SHEIKHS:
-    collections = []
-    for col in cols:
-        label, ident = col[0], col[1]
-        filt = re.compile(col[2]) if len(col) > 2 and col[2] else None
-        files = meta(ident).get('files', [])
-        # عناوين احتياطية من مجموعة موازية بنفس الترقيم (مثل 063)
-        alt = {}
-        if len(col) > 3:
-            for f in meta(col[3]).get('files', []):
-                m = re.match(r'(\d{3})-', f.get('title', ''))
-                if m and f['name'].lower().endswith('.mp3'): alt[m.group(1)] = f['title']
-        mp3 = [f for f in files if f['name'].lower().endswith('.mp3') and f.get('source') == 'original']
-        if filt: mp3 = [f for f in mp3 if filt.search(f['name'] + ' ' + f.get('title', ''))]
-        tracks = []
-        for f in mp3:
-            d = secs(f.get('length'))
-            if d and d < 60: continue
-            title = f.get('title', '')
-            num = re.match(r'(\d{3})', f['name'].split('/')[-1])
-            if len(re.sub(r'[\d\s\[\]().-]', '', title)) < 3 and num and num.group(1) in alt: title = alt[num.group(1)]
-            t = clean(title, f['name'], sheikh)
-            if re.search(r'تم ر[َ]?ف[ْ]?ع|رفع هذه', t): continue
-            tracks.append({'t': t, 'u': 'https://archive.org/download/%s/%s' % (ident, urllib.parse.quote(f['name'])), 'd': d})
-        tracks.sort(key=lambda x: natural(x['t']))
-        collections.append({'name': label, 'id': ident, 'tracks': tracks})
-        print('%-26s %-26s %4d' % (sheikh, label, len(tracks)), file=sys.stderr)
-    result.append({'name': sheikh, 'collections': collections})
+def build(sheikhs):
+  result = []
+  for sheikh, cols in sheikhs:
+      collections = []
+      for col in cols:
+          label, ident = col[0], col[1]
+          filt = re.compile(col[2]) if len(col) > 2 and col[2] else None
+          files = meta(ident).get('files', [])
+          # عناوين احتياطية من مجموعة موازية بنفس الترقيم (مثل 063)
+          alt = {}
+          if len(col) > 3:
+              for f in meta(col[3]).get('files', []):
+                  m = re.match(r'(\d{3})-', f.get('title', ''))
+                  if m and f['name'].lower().endswith('.mp3'): alt[m.group(1)] = f['title']
+          mp3 = [f for f in files if f['name'].lower().endswith('.mp3') and f.get('source') == 'original']
+          if filt: mp3 = [f for f in mp3 if filt.search(f['name'] + ' ' + f.get('title', ''))]
+          tracks = []
+          for f in mp3:
+              d = secs(f.get('length'))
+              if d and d < 60: continue
+              title = f.get('title', '')
+              num = re.match(r'(\d{3})', f['name'].split('/')[-1])
+              if len(re.sub(r'[\d\s\[\]().-]', '', title)) < 3 and num and num.group(1) in alt: title = alt[num.group(1)]
+              t = clean(title, f['name'], sheikh)
+              if re.search(r'تم ر[َ]?ف[ْ]?ع|رفع هذه', t): continue
+              n = re.match(r'\s*(\d+)', f.get('title') or f['name'].split('/')[-1])
+              tracks.append({'t': t, 'u': 'https://archive.org/download/%s/%s' % (ident, urllib.parse.quote(f['name'])), 'd': d,
+                             '_n': int(n.group(1)) if n else 10**6})
+          # ترتيب السلسلة الأصلي إن كانت الملفات مرقمة، وإلا ترتيب طبيعي بالعنوان
+          numbered = tracks and all(x['_n'] < 10**6 for x in tracks)
+          tracks.sort(key=lambda x: (x['_n'] if numbered else 0, natural(x['t'])))
+          for x in tracks: del x['_n']
+          collections.append({'name': label, 'id': ident, 'tracks': tracks})
+          print('%-26s %-26s %4d' % (sheikh, label, len(tracks)), file=sys.stderr)
+      result.append({'name': sheikh, 'collections': collections})
+  return result
 
-json.dump({'source': 'Internet Archive (archive.org)', 'readers': result},
+cats = [{'name': n, 'icon': ic, 'readers': build(sh)} for n, ic, sh in CATEGORIES]
+# readers = القسم الأول (للإصدارات القديمة من التطبيق)
+json.dump({'source': 'Internet Archive (archive.org)', 'readers': cats[0]['readers'], 'categories': cats},
           open(sys.argv[1] if len(sys.argv) > 1 else 'data/lessons.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
