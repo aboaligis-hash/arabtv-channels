@@ -46,17 +46,17 @@
             <TextView android:id="@+id/ytDur" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:minWidth="64dp" android:gravity="end" android:textColor="#AAB3CC" android:textSize="16sp" android:text="0:00" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout android:id="@+id/ytBtns" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center" android:layout_marginTop="6dp">
-            <TextView android:id="@+id/ytPrev" style="@style/BarBtn" android:text="⏮  الحلقة السابقة" />
+            <TextView android:id="@+id/ytPrev" style="@style/BarBtn" android:text="⏮  السابق" />
             <TextView android:id="@+id/ytBack" style="@style/BarBtn" android:text="⏪ 10" />
             <TextView android:id="@+id/ytPlay" style="@style/BarBtn" android:text="⏸" android:minWidth="64dp" />
             <TextView android:id="@+id/ytFwd" style="@style/BarBtn" android:text="10 ⏩" />
-            <TextView android:id="@+id/ytNext" style="@style/BarBtn" android:text="الحلقة التالية  ⏭" />
+            <TextView android:id="@+id/ytNext" style="@style/BarBtn" android:text="التالي  ⏭" />
         </LinearLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        <TextView android:id="@+id/ytHint" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
             android:layout_marginTop="6dp" android:textColor="#8E98B3" android:textSize="13sp"
-            android:text="◄ ► تقديم وترجيع 10 ثوانٍ   •   ▲ ▼ الحلقة السابقة / التالية   •   OK إيقاف / تشغيل" />
+            android:text="◄ ► تقديم وترجيع 10 ثوانٍ   •   ▲ ▼ المقطع السابق / التالي   •   OK إيقاف / تشغيل" />
     </LinearLayout>
 
     <TextView

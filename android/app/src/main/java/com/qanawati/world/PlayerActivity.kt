@@ -389,7 +389,7 @@ class PlayerActivity : AppCompatActivity() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean { toggleBar(); return true }
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                if (e.x < w.width / 2f) ytSeekBy(-10.0) else ytSeekBy(10.0)
+                if (e.x < w.width / 2f) { ytSeekBy(-10.0); flash("⏪  10 ثوانٍ") } else { ytSeekBy(10.0); flash("10 ثوانٍ  ⏩") }
                 return true
             }
         })
@@ -484,6 +484,7 @@ class PlayerActivity : AppCompatActivity() {
         findViewById<View>(R.id.ytBack).setOnClickListener { ytSeekBy(-10.0) }
         findViewById<View>(R.id.ytFwd).setOnClickListener { ytSeekBy(10.0) }
         ytPlayBtn.setOnClickListener { ytToggle() }
+        if (!isTv) phoneBar()
         ytSeek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: android.widget.SeekBar, v: Int, fromUser: Boolean) {
                 if (fromUser) { ytTime.text = fmt(v * 1000L); showBar() }
@@ -491,6 +492,36 @@ class PlayerActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(s: android.widget.SeekBar) { seekingUntil = Long.MAX_VALUE }
             override fun onStopTrackingTouch(s: android.widget.SeekBar) { ytSeekTo(s.progress.toDouble()) }
         })
+    }
+
+    /** الجوال: أزرار كبيرة سهلة اللمس موزعة على عرض الشاشة، دون تلميحات الريموت */
+    private fun phoneBar() {
+        val dp = resources.displayMetrics.density
+        findViewById<View>(R.id.ytHint).visibility = View.GONE
+        ytBar.setPadding((12 * dp).toInt(), (28 * dp).toInt(), (12 * dp).toInt(), (18 * dp).toInt())
+        val labels = mapOf(R.id.ytPrev to "⏮\nالسابق", R.id.ytBack to "⏪\n10 ث", R.id.ytPlay to "⏸",
+                           R.id.ytFwd to "⏩\n10 ث", R.id.ytNext to "⏭\nالتالي")
+        for ((id, text) in labels) {
+            val b = findViewById<android.widget.TextView>(id)
+            b.text = text
+            b.textSize = if (id == R.id.ytPlay) 30f else 15f
+            b.setLineSpacing(0f, 1.05f)
+            b.minHeight = (60 * dp).toInt()
+            b.setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
+            b.layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                if (id == R.id.ytPlay) 1.2f else 1f).apply { marginStart = (4 * dp).toInt(); marginEnd = (4 * dp).toInt() }
+        }
+        ytTime.textSize = 14f; ytDurText.textSize = 14f
+        ytTime.minWidth = (50 * dp).toInt(); ytDurText.minWidth = (50 * dp).toInt()
+        ytSeek.setPadding((14 * dp).toInt(), (16 * dp).toInt(), (14 * dp).toInt(), (16 * dp).toInt())   // مساحة لمس أكبر للمؤشر
+    }
+
+    /** مؤشر سريع وسط الشاشة عند التقديم/الترجيع باللمس المزدوج */
+    private val hideFlash = Runnable { findViewById<View>(R.id.message).visibility = View.GONE }
+    private fun flash(text: String) {
+        val m = findViewById<android.widget.TextView>(R.id.message)
+        m.text = text; m.visibility = View.VISIBLE
+        ui.removeCallbacks(hideFlash); ui.postDelayed(hideFlash, 700)
     }
 
     private fun showBar() {
@@ -552,7 +583,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun episodeStep(d: Int) {
         val n = index + d
         if (n < 0 || n >= channels.size) {
-            android.widget.Toast.makeText(this, if (d < 0) "لا توجد حلقة سابقة" else "لا توجد حلقة تالية", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, if (d < 0) "لا يوجد مقطع سابق" else "لا يوجد مقطع تالٍ", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         zap(d)
