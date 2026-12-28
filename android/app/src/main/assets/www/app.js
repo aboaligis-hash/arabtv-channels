@@ -975,6 +975,7 @@
       { kind: 'section', key: 'quran', icon: 'quran', title: 'التلاوات', sub: q ? fmt(q.readers.length) + ' شيخاً • ' + fmt(nTil) + ' تلاوة من الحفلات والتسجيلات النادرة' : 'تلاوات صوتية لكبار القراء' },
       { kind: 'section', key: 'qvideo', icon: 'video', title: 'المرئيات', sub: 'تسجيلات مصوّرة للمشايخ وهم يتلون القرآن الكريم' },
       { kind: 'section', key: 'lessons', icon: 'lessons', title: 'الدروس والخطب', sub: l ? sheikhs(Object.keys(nSh).length) + ' • ' + fmt(nLes) + ' درس وخطبة ومحاضرة' : 'دروس وخطب ومحاضرات صوتية' },
+      { kind: 'section', key: 'fbwatch', icon: 'fbwatch', title: 'Facebook Watch', url: 'https://www.facebook.com/watch/', sub: 'مقاطع «شاهد» في فيسبوك • يُفتح داخل التطبيق (سجّل الدخول مرة واحدة)' },
       { kind: 'section', key: 'search', icon: 'search', title: 'البحث', sub: 'ابحث عن أي مقطع في يوتيوب ومنصات الفيديو' }
     ], true);
     focusGrid(true);
@@ -1214,6 +1215,12 @@
   function open(idx) {
     var it = state.items[idx]; if (!it) return;
     state.lastFocus[viewKey()] = idx;
+    if (it.kind === 'section' && it.url) {   // قسم يفتح موقعاً داخل التطبيق (مثل Facebook Watch)
+      state.lastFocus['home::'] = idx;
+      if (isNative && Android.openBrowser) { toast('جارٍ فتح ' + it.title + '...'); Android.openBrowser(it.url); }
+      else window.open(it.url, '_blank');
+      return;
+    }
     if (it.kind === 'section') { state.lastFocus['home::'] = idx; return setTab(it.key); }
     if (it.kind === 'sub') { leaveSubs(); return it.go(); }
     if (it.kind === 'country') return showCountry(it.code, it.title);
