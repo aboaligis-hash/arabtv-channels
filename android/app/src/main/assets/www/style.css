@@ -184,3 +184,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .card .ph{width:2.6rem;height:2.6rem;font-size:1.2rem}
   .card .name{font-size:.8rem}
 }
+
+/* ===== الصفحة الرئيسية: الأقسام مرتبة رأسياً ===== */
+.grid.home{-webkit-flex-direction:column;flex-direction:column;-webkit-flex-wrap:nowrap;flex-wrap:nowrap;
+  -webkit-align-items:stretch;align-items:stretch;max-width:56rem;margin:0 auto;width:100%;padding-top:1rem}
+.grid.home .card.section-row{width:auto;height:6rem;margin:.45rem .6rem;padding:0 1.3rem;
+  -webkit-flex-direction:row;flex-direction:row;-webkit-justify-content:flex-start;justify-content:flex-start;text-align:right;
+  border-radius:1.1rem;background:#161d33;background-image:-webkit-linear-gradient(left,#1a2240,#141a2e);background-image:linear-gradient(270deg,#1b2342,#131a2d);
+  border:.08rem solid rgba(255,255,255,.06)}
+.section-row .sec-icon{width:4.1rem;height:4.1rem;-webkit-flex:none;flex:none;margin-left:1.2rem;border-radius:1rem;box-shadow:0 .4rem 1.2rem rgba(0,0,0,.35)}
+.section-row .sec-text{-webkit-flex:1;flex:1;min-width:0;display:block}
+.section-row .sec-text b{display:block;font-size:1.35rem;margin-bottom:.25rem;color:#f2f4fa}
+.section-row .sec-text small{display:block;font-size:.85rem;color:#8e98b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-row .sec-go{width:1.6rem;height:1.6rem;-webkit-flex:none;flex:none;margin-right:.8rem;opacity:.7}
+.grid.home .card.section-row:focus{-webkit-transform:scale(1.03);transform:scale(1.03);
+  background:#22305a;background-image:-webkit-linear-gradient(left,#2a3a6c,#1d2748);background-image:linear-gradient(270deg,#2b3b6e,#1c2646);
+  box-shadow:0 0 0 .2rem #fff,0 .8rem 2rem rgba(0,0,0,.5)}
+.grid.home .card.section-row:focus .sec-go{opacity:1}
+body.at-home .search,body.at-home .count{display:none!important}
+body.at-home .title{font-size:1.05rem;font-weight:normal;color:#aab3cc}
+@media (max-width:640px){
+  .grid.home .card.section-row{height:5.4rem;padding:0 .9rem;margin:.35rem .2rem}
+  .section-row .sec-icon{width:3.4rem;height:3.4rem;margin-left:.9rem}
+  .section-row .sec-text b{font-size:1.1rem}
+  .section-row .sec-text small{white-space:normal;font-size:.78rem;line-height:1.4;max-height:2.8em}
+}
