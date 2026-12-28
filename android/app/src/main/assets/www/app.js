@@ -301,10 +301,11 @@
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     searchEl.value = '';
     saveJSON('tab', tab);
-    if (['search', 'quran'].indexOf(tab) < 0) tab = state.tab = 'quran';   // التطبيق: القرآن والبحث فقط   // تبويب محذوف (مثل مكتبة الأفلام)
+    if (['search', 'quran', 'qvideo'].indexOf(tab) < 0) tab = state.tab = 'quran';   // التطبيق: القرآن والمرئيات والبحث   // تبويب محذوف (مثل مكتبة الأفلام)
     document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === tab); });
     chipsEl.classList.toggle('hidden', tab !== 'movies' && tab !== 'search');
     if (tab === 'quran') { chipsEl.classList.add('hidden'); showReaders(); return; }
+    if (tab === 'qvideo') { chipsEl.classList.add('hidden'); showVReaders(); return; }
     if (tab === 'countries') showCountries(); else if (tab === 'favorites') showFavorites(); else if (tab === 'movies') showMovies(); else if (tab === 'search') showSearch(); else showAll();
   }
 
@@ -742,6 +743,79 @@
     focusGrid(keep);
   }
 
+  // ===================== مرئيات القراء (فيديو من يوتيوب) =====================
+  var qv = { reader: 0, filter: 'all', results: {}, token: 0 };
+  var QV_QUERIES = ['الشيخ {n} تلاوة نادرة', '{n} ماسبيرو زمان', 'الشيخ {n} حفلة'];
+  function showVReaders(keepFocus) {
+    state.view = 'readers'; state.country = null;
+    backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
+    titleEl.textContent = 'مرئيات القراء';
+    searchEl.placeholder = 'ابحث عن قارئ...';
+    if (!qr.data) loading('جارٍ التحميل...');
+    loadQuran().then(function (d) {
+      if (state.tab !== 'qvideo' || state.view !== 'readers') return;
+      setItems(d.readers.map(function (r, i) {
+        return { kind: 'vreader', idx: i, title: 'الشيخ ' + r.name, sub: 'تلاوات مرئية', logo: 'quran.svg', badge: 'فيديو' };
+      }), keepFocus);
+      focusGrid(keepFocus);
+    }).catch(function () { offline(showVReaders); });
+  }
+  /** هل العنوان يخص هذا القارئ؟ (اسم العائلة أو أول اسمين، بكل أشكال الكتابة) */
+  function aboutReader(title, name) {
+    var t = norm(title), w = name.split(' ');
+    var keys = [w[w.length - 1], w.slice(0, 2).join(' ')].map(norm).filter(function (k) { return k.length > 3; });
+    return keys.some(function (k) { return t.indexOf(k) >= 0; });
+  }
+  function showVReader(i) {
+    var r = qr.data.readers[i];
+    qv.reader = i; qv.filter = 'all';
+    state.view = 'channels'; state.country = 'qv' + i;
+    backBtn.classList.remove('hidden');
+    titleEl.textContent = 'الشيخ ' + r.name + ' - مرئيات';
+    searchEl.value = ''; searchEl.placeholder = 'ابحث في النتائج...';
+    var cached = qv.results[i] || (function () { var c = loadJSON('qv' + i, null); return c && Date.now() - c.t < 12 * 3600 * 1000 ? c.items : null; })();
+    if (cached) { qv.results[i] = cached; qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false); return; }
+    chipsEl.classList.add('hidden');
+    loading('جارٍ البحث عن تلاوات الشيخ ' + r.name + ' المرئية...');
+    var token = ++qv.token;
+    Promise.all(QV_QUERIES.map(function (q) {
+      return searchYouTube(q.replace('{n}', r.name)).catch(function () { return []; });
+    })).then(function (lists) {
+      if (token !== qv.token) return;
+      var seen = {}, items = [];
+      [].concat.apply([], lists).forEach(function (it) {
+        if (seen[it.ch.url] || !aboutReader(it.title, r.name)) return;
+        seen[it.ch.url] = 1; items.push(it);
+      });
+      // قوائم التشغيل أولاً ثم الفيديوهات
+      items.sort(function (a, b) { return (b.badge === 'قائمة تشغيل') - (a.badge === 'قائمة تشغيل'); });
+      qv.results[i] = items;
+      saveJSON('qv' + i, { t: Date.now(), items: items });
+      if (state.tab !== 'qvideo' || state.country !== 'qv' + i) return;
+      if (!items.length) { grid.innerHTML = ''; showStatus('تعذّر الوصول لنتائج يوتيوب الآن، جرّب بعد قليل'); return; }
+      qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false);
+    });
+  }
+  function qvRenderChips() {
+    var all = qv.results[qv.reader] || [];
+    var nl = all.filter(function (x) { return x.badge === 'قائمة تشغيل'; }).length;
+    chipsEl.innerHTML = '';
+    [['all', 'الكل', all.length], ['lists', 'قوائم تشغيل', nl], ['videos', 'فيديوهات', all.length - nl]].forEach(function (c) {
+      if (c[0] !== 'all' && !c[2]) return;
+      var b = document.createElement('button');
+      b.className = 'chip focusable' + (qv.filter === c[0] ? ' active' : '');
+      b.dataset.qv = c[0]; b.innerHTML = c[1] + ' <small>' + c[2] + '</small>';
+      chipsEl.appendChild(b);
+    });
+  }
+  function qvShow(keep) {
+    var all = qv.results[qv.reader] || [];
+    setItems(all.filter(function (x) {
+      return qv.filter === 'all' || (qv.filter === 'lists') === (x.badge === 'قائمة تشغيل');
+    }), keep);
+    focusGrid(keep);
+  }
+
   // ===================== المفضلة =====================
   function isFav(url) { for (var i = 0; i < favs.length; i++) if (favs[i].url === url) return true; return false; }
   function slim(c) { return { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', ua: c.ua || '', ref: c.ref || '', vod: !!c.vod }; }
@@ -832,6 +906,11 @@
   }
   chipsEl.addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
+    if (state.tab === 'qvideo') {
+      qv.filter = b.dataset.qv; qvRenderChips(); qvShow(false);
+      var vb = chipsEl.querySelector('[data-qv="' + qv.filter + '"]'); if (vb) vb.focus();
+      return;
+    }
     if (state.tab === 'quran') {
       qr.col = +b.dataset.qc; qrRenderChips(); qrShowTracks(false);
       var qb = chipsEl.querySelector('[data-qc="' + qr.col + '"]'); if (qb) qb.focus();
@@ -967,6 +1046,7 @@
     if (it.kind === 'country') return showCountry(it.code, it.title);
     if (it.kind === 'reader') return showReader(it.idx);
     if (it.kind === 'qlive') return showQuranLive();
+    if (it.kind === 'vreader') return showVReader(it.idx);
     if (state.tab === 'search') {
       var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
       if (n !== null) {
@@ -998,6 +1078,7 @@
     if (document.activeElement === searchEl && searchEl.value) { searchEl.value = ''; if (state.tab !== 'search') applySearch(); return true; }
     if (state.tab === 'countries' && state.view === 'channels') { searchEl.value = ''; showCountries(true); return true; }
     if (state.tab === 'quran' && state.view === 'channels') { searchEl.value = ''; showReaders(true); return true; }
+    if (state.tab === 'qvideo' && state.view === 'channels') { searchEl.value = ''; showVReaders(true); return true; }
     return false;   // لا يوجد رجوع داخلي ← يغلق التطبيق (يقرره الطرف الأصلي)
   }
 
@@ -1336,6 +1417,7 @@
     qr.data = null;
     loadQuran().then(function () { return true; }, function () { return false; }).then(function (ok) {
       if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else if (state.country === 'qlive') showQuranLive(); else showReader(qr.reader); }
+      if (state.tab === 'qvideo' && state.view === 'channels') { delete qv.results[qv.reader]; saveJSON('qv' + qv.reader, null); showVReader(qv.reader); }
       setTimeout(function () { done(ok); }, 800);
     });
     if (isNative && Android.checkUpdate && !silent) Android.checkUpdate();   // والتحقق من إصدار جديد للتطبيق
