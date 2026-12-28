@@ -18,6 +18,9 @@ import androidx.appcompat.app.AppCompatActivity
  * متصفح داخلي لفتح صفحات البحث في X وإنستغرام وتيك توك وفيسبوك وGoogle.
  * يحفظ تسجيل الدخول (الكوكيز)، ويدعم تشغيل الفيديو بملء الشاشة، وزر الرجوع يعود للصفحة السابقة.
  */
+private const val DESKTOP_UA =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
 class BrowserActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
@@ -37,6 +40,13 @@ class BrowserActivity : AppCompatActivity() {
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.setSupportMultipleWindows(false)
+            // الشاشات الكبيرة (التلفاز/الـ TV Box/التابلت): نطلب نسخة الكمبيوتر من المواقع، فتملأ الشاشة
+            // بحجم مناسب بدلاً من نسخة الجوال المكبّرة
+            if (bigScreen()) {
+                settings.userAgentString = DESKTOP_UA
+                settings.textZoom = 100
+                setInitialScale(0)
+            }
             isFocusable = true; isFocusableInTouchMode = true
             webViewClient = WebViewClient()
             webChromeClient = object : WebChromeClient() {
@@ -65,6 +75,14 @@ class BrowserActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun bigScreen(): Boolean {
+        val tv = packageManager.hasSystemFeature("android.software.leanback") ||
+            !packageManager.hasSystemFeature("android.hardware.touchscreen") ||
+            (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+                android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+        return tv || resources.configuration.smallestScreenWidthDp >= 600
     }
 
     private fun exitFull() {
