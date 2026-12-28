@@ -13,6 +13,8 @@ STORIES = [
     ('عبد الحميد كشك', [('قصص الأنبياء', 'StoriesOfTheProphets-mp3')]),
     ('محمد صالح المنجد', [('سلسلة قصص القرآن', 'Qasas_Al_Quran')]),
 ]
+# مشايخ قسم «دروس وخطب مرئية» (بحث يوتيوب): مشايخ الدروس الصوتية + مشايخ للمرئيات فقط
+VIDEO_ONLY = ['أبو إسحاق الحويني']
 # الأقسام الفرعية لقسم «الدروس والخطب» (لإضافة قسم جديد: أضف سطراً هنا)
 CATEGORIES = [
     ('خطب ومحاضرات', 'lessons', SHEIKHS),
@@ -95,5 +97,6 @@ def build(sheikhs):
 
 cats = [{'name': n, 'icon': ic, 'readers': build(sh)} for n, ic, sh in CATEGORIES]
 # readers = القسم الأول (للإصدارات القديمة من التطبيق)
-json.dump({'source': 'Internet Archive (archive.org)', 'readers': cats[0]['readers'], 'categories': cats},
+video = [n for n, _ in SHEIKHS] + VIDEO_ONLY
+json.dump({'source': 'Internet Archive (archive.org)', 'readers': cats[0]['readers'], 'categories': cats, 'video': video},
           open(sys.argv[1] if len(sys.argv) > 1 else 'data/lessons.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

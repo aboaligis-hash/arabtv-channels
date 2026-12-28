@@ -784,8 +784,11 @@
 
   // ===================== مرئيات القراء (فيديو من يوتيوب) =====================
   var qv = { reader: 0, filter: 'all', results: {}, token: 0, mode: 'quran', key: '' };
-  var QV_LESSON_QUERIES = ['الشيخ {n} محاضرة', 'الشيخ {n} خطبة الجمعة', 'الشيخ {n} درس'];
-  function qvPeople() { return qv.mode === 'lessons' ? ls.data.readers : qr.data.readers; }
+  var QV_LESSON_QUERIES = ['الشيخ {n} بالصوت والصورة', 'الشيخ {n} محاضرة', 'الشيخ {n} خطبة الجمعة', 'الشيخ {n} درس'];
+  function qvPeople() {
+    if (qv.mode !== 'lessons') return qr.data.readers;
+    return (ls.data.video || ls.data.readers.map(function (r) { return r.name; })).map(function (n) { return { name: n }; });
+  }
   function qvCacheKey(i) { return (qv.mode === 'lessons' ? 'qvl_' : 'qv2_') + i; }
   // نبحث عن التسجيلات المصوّرة فعلاً (الشيخ يظهر وهو يتلو)، لا الصوت مع صورة ثابتة
   var QV_QUERIES = ['الشيخ {n} بالصوت والصورة', 'الشيخ {n} ماسبيرو زمان', 'الشيخ {n} تسجيل تلفزيوني نادر', 'الشيخ {n} فيديو نادر'];
@@ -951,7 +954,7 @@
     ];
     if (tab === 'qvideo') return [
       S('video', 'تلاوات مرئية', 'تسجيلات مصوّرة لـ ' + sheikhs(q.readers.length) + ' وهم يتلون القرآن الكريم', function () { qv.mode = 'quran'; showVReaders(); }),
-      S('vlessons', 'دروس وخطب مرئية', 'محاضرات وخطب مصوّرة لـ ' + sheikhs(l.readers.length), function () { qv.mode = 'lessons'; showVReaders(); })
+      S('vlessons', 'دروس وخطب مرئية', 'محاضرات وخطب مصوّرة لـ ' + sheikhs((l.video || l.readers).length), function () { qv.mode = 'lessons'; showVReaders(); })
     ];
     if (tab === 'lessons') return lsCats().map(function (c, k) {
       var n = c.readers.reduce(function (a, r) { return a + readerCount(r); }, 0);
