@@ -431,7 +431,7 @@
     return h ? h + ':' + p(m) + ':' + p(x) : m + ':' + p(x);
   }
   function vItem(src, title, url, thumb, dur, by) {
-    return { kind: 'channel', cover: true, title: title, logo: thumb, badge: src, alt: src + ' ' + (by || ''),
+    return { kind: 'channel', cover: true, title: title, logo: thumb, badge: src, alt: src + ' ' + (by || ''), by: by || '',
              sub: [by, fmtDur(dur)].filter(Boolean).join(' • '),
              ch: { name: title, url: url, logo: thumb, group: src + (by ? ' • ' + by : '') }, src: src };
   }
@@ -745,7 +745,16 @@
 
   // ===================== مرئيات القراء (فيديو من يوتيوب) =====================
   var qv = { reader: 0, filter: 'all', results: {}, token: 0 };
-  var QV_QUERIES = ['الشيخ {n} تلاوة نادرة', '{n} ماسبيرو زمان', 'الشيخ {n} حفلة'];
+  // نبحث عن التسجيلات المصوّرة فعلاً (الشيخ يظهر وهو يتلو)، لا الصوت مع صورة ثابتة
+  var QV_QUERIES = ['الشيخ {n} بالصوت والصورة', 'الشيخ {n} ماسبيرو زمان', 'الشيخ {n} تسجيل تلفزيوني نادر', 'الشيخ {n} فيديو نادر'];
+  var QV_REAL = /صوت\s*و\s*صور|بالصوت والصور|فيديو|فديو|مرئي|مرئيه|تلفزيون|تليفزيون|ماسبيرو|مصور(?!ه? ?ثابت)|بالصوره|video|tv/i;
+  var QV_STATIC = /مصحف|مكتوب|كاريوكي|كاراوكي|صوره ثابته|صورة ثابتة|شاشه سوداء|شاشة سوداء|بدون صوره|خلفيه|خلفية|صوتي|mp3|audio|ستوري|حالات واتس|حالة واتس/i;
+  var QV_CHANNELS = /ماسبيرو|maspero|التلفزيون المصري|التليفزيون المصري|egyptian tv|ERTU/i;
+  function isRealVideo(it) {
+    var t = norm(it.title);
+    if (QV_STATIC.test(t) || QV_STATIC.test(it.title)) return false;
+    return QV_CHANNELS.test(it.by || '') || QV_REAL.test(t) || QV_REAL.test(it.title);
+  }
   function showVReaders(keepFocus) {
     state.view = 'readers'; state.country = null;
     backBtn.classList.add('hidden'); chipsEl.classList.add('hidden');
@@ -755,7 +764,7 @@
     loadQuran().then(function (d) {
       if (state.tab !== 'qvideo' || state.view !== 'readers') return;
       setItems(d.readers.map(function (r, i) {
-        return { kind: 'vreader', idx: i, title: 'الشيخ ' + r.name, sub: 'تلاوات مرئية', logo: 'quran.svg', badge: 'فيديو' };
+        return { kind: 'vreader', idx: i, title: 'الشيخ ' + r.name, sub: 'تسجيلات مصوّرة', logo: 'quran.svg', badge: 'فيديو' };
       }), keepFocus);
       focusGrid(keepFocus);
     }).catch(function () { offline(showVReaders); });
@@ -773,7 +782,7 @@
     backBtn.classList.remove('hidden');
     titleEl.textContent = 'الشيخ ' + r.name + ' - مرئيات';
     searchEl.value = ''; searchEl.placeholder = 'ابحث في النتائج...';
-    var cached = qv.results[i] || (function () { var c = loadJSON('qv' + i, null); return c && Date.now() - c.t < 12 * 3600 * 1000 ? c.items : null; })();
+    var cached = qv.results[i] || (function () { var c = loadJSON('qv2_' + i, null); return c && Date.now() - c.t < 12 * 3600 * 1000 ? c.items : null; })();
     if (cached) { qv.results[i] = cached; qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false); return; }
     chipsEl.classList.add('hidden');
     loading('جارٍ البحث عن تلاوات الشيخ ' + r.name + ' المرئية...');
@@ -784,15 +793,15 @@
       if (token !== qv.token) return;
       var seen = {}, items = [];
       [].concat.apply([], lists).forEach(function (it) {
-        if (seen[it.ch.url] || !aboutReader(it.title, r.name)) return;
+        if (seen[it.ch.url] || !aboutReader(it.title, r.name) || !isRealVideo(it)) return;
         seen[it.ch.url] = 1; items.push(it);
       });
       // قوائم التشغيل أولاً ثم الفيديوهات
       items.sort(function (a, b) { return (b.badge === 'قائمة تشغيل') - (a.badge === 'قائمة تشغيل'); });
       qv.results[i] = items;
-      saveJSON('qv' + i, { t: Date.now(), items: items });
+      saveJSON('qv2_' + i, { t: Date.now(), items: items });
       if (state.tab !== 'qvideo' || state.country !== 'qv' + i) return;
-      if (!items.length) { grid.innerHTML = ''; showStatus('تعذّر الوصول لنتائج يوتيوب الآن، جرّب بعد قليل'); return; }
+      if (!items.length) { grid.innerHTML = ''; showStatus('لم أجد تسجيلات مصوّرة للشيخ ' + r.name + ' الآن<br><small>بعض المشايخ لم تُسجَّل لهم تلاوات بالفيديو، أو جرّب زر التحديث 🔄 بعد قليل</small>'); return; }
       qvRenderChips(); chipsEl.classList.remove('hidden'); qvShow(false);
     });
   }
@@ -1417,7 +1426,7 @@
     qr.data = null;
     loadQuran().then(function () { return true; }, function () { return false; }).then(function (ok) {
       if (state.tab === 'quran') { if (state.view === 'readers') showReaders(true); else if (state.country === 'qlive') showQuranLive(); else showReader(qr.reader); }
-      if (state.tab === 'qvideo' && state.view === 'channels') { delete qv.results[qv.reader]; saveJSON('qv' + qv.reader, null); showVReader(qv.reader); }
+      if (state.tab === 'qvideo' && state.view === 'channels') { delete qv.results[qv.reader]; saveJSON('qv2_' + qv.reader, null); showVReader(qv.reader); }
       setTimeout(function () { done(ok); }, 800);
     });
     if (isNative && Android.checkUpdate && !silent) Android.checkUpdate();   // والتحقق من إصدار جديد للتطبيق
