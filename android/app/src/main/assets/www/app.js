@@ -420,7 +420,7 @@
   // YouTube (عبر خوادم Invidious/Piped الوسيطة، بلا مفتاح) + Dailymotion + PeerTube + Internet Archive
   // النتائج تُشغَّل داخل التطبيق؛ X وإنستغرام وتيك توك وفيسبوك وGoogle تُفتح صفحات بحثها داخل التطبيق.
   var VS_SOURCES = [
-    ['library', 'مكتبة التطبيق'], ['youtube', 'YouTube'], ['dailymotion', 'Dailymotion'], ['archive', 'Internet Archive'], ['peertube', 'PeerTube']
+    ['youtube', 'YouTube'], ['dailymotion', 'Dailymotion'], ['archive', 'Internet Archive'], ['peertube', 'PeerTube']
   ];
   var VS_EXTERNAL = [
     ['x', 'X', function (q) { return 'https://x.com/search?q=' + encodeURIComponent(q) + '&f=video'; }],
@@ -598,32 +598,7 @@
         });
       });
   }
-  // البحث مقصور على القرآن الكريم والدروس والخطب
-  var RELIGIOUS = /قران|قرءان|سوره|سور |تلاو|ترتيل|تجويد|ايه|ايات|مصحف|المقرئ|القارئ|قارئ|الشيخ|شيخ|خطب|خطيب|درس|دروس|محاضر|تفسير|حديث|السنه|النبوي|فقه|سيره|موعظ|مواعظ|ذكر|اذكار|دعاء|رقيه|فتاوي|فتوي|اسلام|ايمان|الصلاه|رمضان|الحج|العقيده|الانبياء|الصحابه|quran|koran|surah|surat|tilawa|recitation|khutba|khutbah|sermon|lecture|tafsir|hadith|islam|sheikh|shaykh/;
-  function isReligious(it) { return RELIGIOUS.test(norm(it.title + ' ' + (it.by || ''))); }
-  /** البحث في مكتبة التطبيق نفسها (التلاوات + الدروس) */
-  function searchLibrary(q) {
-    return Promise.all([loadQuran(), loadLessons()]).then(function () {
-      var words = norm(q).split(/\s+/).filter(Boolean), out = [];
-      var scan = function (people, logo, kind) {
-        people.forEach(function (r) {
-          r.collections.forEach(function (c) {
-            c.tracks.forEach(function (t) {
-              if (out.length >= 80) return;
-              var hay = norm('الشيخ ' + r.name + ' ' + c.name + ' ' + t.t);
-              if (!words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
-              out.push({ kind: 'channel', lib: true, title: t.t, logo: logo, badge: kind, sub: 'الشيخ ' + r.name + ' • ' + fmtDur(t.d),
-                         ch: { name: t.t, url: t.u, logo: '', group: 'الشيخ ' + r.name + ' • ' + c.name, vod: true } });
-            });
-          });
-        });
-      };
-      scan(qr.data.readers, 'quran.svg', 'تلاوة');
-      lsCats().forEach(function (c) { scan(c.readers, 'lessons.svg', 'درس'); });
-      return out;
-    });
-  }
-  var VS_FN = { library: searchLibrary, youtube: searchYouTube, dailymotion: searchDailymotion, peertube: searchPeerTube, archive: searchArchive };
+  var VS_FN = { youtube: searchYouTube, dailymotion: searchDailymotion, peertube: searchPeerTube, archive: searchArchive };
 
   function vsRenderChips() {
     chipsEl.innerHTML = '';
@@ -638,6 +613,7 @@
       var n = vs.results[s[0]], err = vs.errors[s[0]];
       add(s[0], s[1] + (vs.q ? ' <small>' + (err ? '✕' : n ? n.length : '…') + '</small>' : ''));
     });
+    VS_EXTERNAL.forEach(function (s) { add('ext:' + s[0], s[1] + ' ↗', 'ext'); });
   }
   function vsShow(keep) {
     var keys = vs.filter === 'all' ? VS_SOURCES.map(function (s) { return s[0]; }) : [vs.filter];
@@ -647,7 +623,7 @@
     while (left) {
       left = false;
       keys.forEach(function (k) {
-        var l = vs.results[k] || [], n = k === 'library' ? 1e9 : k === 'youtube' && keys.length > 1 ? 2 : 1;   // نتائج المكتبة أولاً
+        var l = vs.results[k] || [], n = k === 'youtube' && keys.length > 1 ? 2 : 1;
         for (var j = 0; j < n && pos[k] < l.length; j++) out.push(l[pos[k]++]);
         if (pos[k] < l.length) left = true;
       });
@@ -655,11 +631,11 @@
     state.source = out; state.items = out; state.rendered = 0;
     grid.innerHTML = ''; hideStatus();
     countEl.textContent = out.length ? '(' + out.length + ')' : '';
-    if (!vs.q) showStatus('اكتب ما تبحث عنه في مربع البحث بالأعلى ثم اضغط OK<br><small>البحث مخصص للقرآن الكريم والدروس والخطب: في مكتبة التطبيق أولاً، ثم YouTube و Dailymotion و Internet Archive و PeerTube.<br>' +
-                          'مثال: سورة يوسف عبد الباسط • خطبة كشك عن الوالدين • قصص الأنبياء</small>');
+    if (!vs.q) showStatus('اكتب ما تبحث عنه في مربع البحث بالأعلى ثم اضغط OK<br><small>يبحث في YouTube و Dailymotion و PeerTube و Internet Archive معاً.<br>' +
+                          'أزرار X و Instagram و TikTok و Facebook و Google ↗ تفتح البحث في مواقعها داخل التطبيق.</small>');
     else if (!out.length) {
       var pending = VS_SOURCES.some(function (s) { return !vs.results[s[0]] && !vs.errors[s[0]]; });
-      showStatus(pending ? '<div class="spinner"></div>جارٍ البحث...' : 'لا توجد نتائج من التلاوات أو الدروس والخطب. جرّب كلمات أخرى');
+      showStatus(pending ? '<div class="spinner"></div>جارٍ البحث في المنصات...' : 'لا توجد نتائج. جرّبي كلمات أخرى أو منصة أخرى ↗');
     }
     renderMore(keep ? (state.lastFocus[viewKey()] || 0) + 1 : 0);
   }
@@ -671,7 +647,7 @@
     VS_SOURCES.forEach(function (s) {
       VS_FN[s[0]](q).then(function (list) {
         if (token !== vs.token) return;
-        vs.results[s[0]] = s[0] === 'library' ? list : list.filter(isReligious);
+        vs.results[s[0]] = list;
       }).catch(function () {
         if (token !== vs.token) return;
         vs.errors[s[0]] = 1; vs.results[s[0]] = [];
@@ -694,8 +670,8 @@
   function showSearch() {
     state.view = 'channels'; state.country = null;
     backBtn.classList.add('hidden');
-    titleEl.textContent = 'البحث في القرآن والخطب';
-    searchEl.placeholder = 'ابحث عن تلاوة أو خطبة أو درس...';
+    titleEl.textContent = 'بحث الفيديو';
+    searchEl.placeholder = 'ابحث عن فيديو في يوتيوب والمنصات...';
     searchEl.value = vs.q || loadJSON('vsLast', '') || '';
     vsRenderChips(); vsShow(false);
     if (!vs.q) setTimeout(function () { searchEl.focus(); }, 50);
@@ -999,7 +975,7 @@
       { kind: 'section', key: 'quran', icon: 'quran', title: 'التلاوات', sub: q ? fmt(q.readers.length) + ' شيخاً • ' + fmt(nTil) + ' تلاوة من الحفلات والتسجيلات النادرة' : 'تلاوات صوتية لكبار القراء' },
       { kind: 'section', key: 'qvideo', icon: 'video', title: 'المرئيات', sub: 'تسجيلات مصوّرة للمشايخ وهم يتلون القرآن الكريم' },
       { kind: 'section', key: 'lessons', icon: 'lessons', title: 'الدروس والخطب', sub: l ? sheikhs(Object.keys(nSh).length) + ' • ' + fmt(nLes) + ' درس وخطبة ومحاضرة' : 'دروس وخطب ومحاضرات صوتية' },
-      { kind: 'section', key: 'search', icon: 'search', title: 'البحث', sub: 'ابحث عن تلاوة أو خطبة أو درس في مكتبة التطبيق ويوتيوب' }
+      { kind: 'section', key: 'search', icon: 'search', title: 'البحث', sub: 'ابحث عن أي مقطع في يوتيوب ومنصات الفيديو' }
     ], true);
     focusGrid(true);
     // تحديث الأعداد بعد تحميل الفهارس
@@ -1245,10 +1221,6 @@
     if (it.kind === 'qlive') return showQuranLive();
     if (it.kind === 'vreader') return showVReader(it.idx);
     if (it.kind === 'sheikh') return showSheikh(it.idx);
-    if (state.tab === 'search' && it.lib) {
-      var libs = state.items.filter(function (x) { return x.lib; });
-      return play(libs.map(function (x) { return x.ch; }), libs.indexOf(it));
-    }
     if (state.tab === 'search') {
       var n = it.src === 'YouTube' ? episodeNo(it.title) : null;
       if (n !== null) {
